@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Life Expectancy</title>
+<style>
+:root{
+--cream:#F5F1E8;--navy:#183A5A;--blue:#477AA3;--mist:#AFC7D9;--lav:#A9A0C8;--violet:#756F9A;
+--gold:#C7A05D;--sand:#DCC8A3;--slate:#8D9AA5;--ink:#17364f;--muted:#6a7885;--line:rgba(24,58,90,.12);
+--card:rgba(255,255,255,.62);--shadow:0 8px 22px rgba(24,58,90,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--cream);color:var(--ink)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select{font:inherit}
+.dashboard{
+width:100vw;height:100vh;padding:14px 16px 12px;display:grid;
+grid-template-rows:56px 46px 84px minmax(0,1fr);gap:9px;
+background:
+radial-gradient(circle at 92% 8%, rgba(169,160,200,.18), transparent 24%),
+radial-gradient(circle at 6% 92%, rgba(175,199,217,.17), transparent 28%),
+var(--cream);
+}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+width:36px;height:36px;border-radius:12px;background:var(--navy);position:relative;flex:0 0 auto;box-shadow:var(--shadow)
+}
+.logo:before{content:"";position:absolute;left:8px;bottom:7px;width:18px;height:3px;background:var(--gold);border-radius:4px;transform:rotate(-18deg)}
+.logo:after{content:"";position:absolute;right:6px;top:7px;width:9px;height:9px;background:var(--mist);border-radius:50%}
+h1{font-size:21px;line-height:1;margin:0;color:var(--navy);letter-spacing:-.03em}
+.sub{font-size:10px;color:var(--slate);margin-top:6px;white-space:nowrap}
+.note{font-size:10px;color:var(--muted);text-align:right;max-width:420px;line-height:1.35}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;min-width:0}
+.control,.toggle{
+height:46px;background:rgba(255,255,255,.52);border:1px solid var(--line);border-radius:12px;
+display:flex;align-items:center;padding:0 11px;gap:8px;min-width:0;box-shadow:var(--shadow)
+}
+.control label{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate);font-weight:900;white-space:nowrap}
+select{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--navy);font-size:11px;font-weight:780}
+.toggle{padding:5px}
+.toggle button{
+height:34px;border:0;background:transparent;border-radius:9px;color:var(--slate);padding:0 10px;cursor:pointer;font-size:10px;font-weight:850
+}
+.toggle button.active{background:var(--navy);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi{
+background:var(--card);border:1px solid var(--line);border-radius:15px;padding:11px 13px;box-shadow:var(--shadow);
+position:relative;overflow:hidden;min-width:0
+}
+.kpi:after{content:"";position:absolute;right:-20px;top:-24px;width:56px;height:56px;border-radius:50%;background:var(--mist);opacity:.25}
+.kpi:nth-child(2):after{background:var(--gold)} .kpi:nth-child(3):after{background:var(--lav)} .kpi:nth-child(4):after{background:var(--blue)}
+.klabel{font-size:8px;text-transform:uppercase;letter-spacing:.085em;color:var(--slate);font-weight:900}
+.kvalue{font-size:24px;line-height:1.02;font-weight:900;color:var(--navy);letter-spacing:-.03em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kfoot{font-size:9px;color:var(--slate);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{
+min-height:0;display:grid;grid-template-columns:1.45fr 1fr .95fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px
+}
+.panel{
+min-width:0;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:10px 12px;
+box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column
+}
+.scatter-panel{grid-column:1 / span 2}
+.trend-panel{grid-column:1 / span 2}
+.phead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px;flex:0 0 auto}
+.ptitle{font-size:12px;font-weight:900;color:var(--navy);line-height:1.15}
+.psub{font-size:9px;color:var(--slate);margin-top:3px}
+.badge{padding:5px 7px;border-radius:999px;background:rgba(175,199,217,.28);font-size:8px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);white-space:nowrap}
+.chart{width:100%;height:100%;min-height:0;position:relative}
+svg{display:block;width:100%;height:100%}
+.grid{stroke:rgba(24,58,90,.08);stroke-width:1}
+.tick{fill:var(--slate);font-size:9px}
+.axis-title{fill:var(--slate);font-size:9px;font-weight:700}
+.dot{fill:rgba(71,122,163,.72);stroke:var(--cream);stroke-width:2;cursor:pointer}
+.dot:hover,.dot.sel{fill:var(--navy);stroke:var(--gold);stroke-width:2.5}
+.regline{stroke:var(--gold);stroke-width:2.1;stroke-dasharray:6 5}
+.line-main{fill:none;stroke:var(--navy);stroke-width:2.4}
+.line-avg{fill:none;stroke:var(--gold);stroke-width:2;stroke-dasharray:5 4}
+.point-main{fill:var(--navy)}
+.point-avg{fill:var(--gold)}
+.lbl{fill:var(--navy);font-size:9px;font-weight:850}
+.metric-box{
+display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;flex:0 0 auto
+}
+.mini{
+background:rgba(245,241,232,.85);border:1px solid var(--line);border-radius:12px;padding:8px 9px
+}
+.mini-label{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate);font-weight:900}
+.mini-value{font-size:18px;font-weight:900;color:var(--navy);margin-top:6px;line-height:1}
+.detail-list{display:grid;grid-template-columns:1fr;gap:6px}
+.detail-item{
+display:grid;grid-template-columns:94px 1fr;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)
+}
+.detail-item:first-child{border-top:0}
+.detail-key{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate);font-weight:900}
+.detail-val{font-size:11px;color:var(--navy);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.table-wrap{height:100%;min-height:0;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}
+thead{background:#ece6db}
+th,td{padding:5px 6px;text-align:left;border-bottom:1px solid rgba(24,58,90,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th{font-size:8px;text-transform:uppercase;letter-spacing:.05em;color:var(--navy);font-weight:900}
+tbody tr.sel{background:rgba(175,199,217,.18)}
+.bar{fill:var(--blue)}
+.bar.sel{fill:var(--gold)}
+.bar-label{fill:var(--navy);font-size:9px;font-weight:760}
+.bar-value{fill:var(--slate);font-size:8px}
+.tooltip{
+position:fixed;z-index:50;opacity:0;pointer-events:none;background:var(--navy);color:#fff;border-radius:9px;
+padding:8px 10px;font-size:10px;line-height:1.35;transform:translate(-50%,-112%);box-shadow:0 10px 26px rgba(24,58,90,.18)
+}
+@media(max-width:1200px){
+.dashboard{padding:10px;grid-template-rows:52px 42px 76px minmax(0,1fr);gap:7px}
+.note{display:none}.main{gap:7px}.panel{padding:9px}.kvalue{font-size:21px}
+}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Life Expectancy · Dashboard</h1>
+        <div class="sub">Spain · Autonomous communities and autonomous cities · 2008–2020</div>
+      </div>
+    </div>
+    <div class="note">Single-screen dashboard. Descriptive relationship between life expectancy, net income, and population.</div>
+  </header>
+
+  <section class="filters">
+    <div class="control"><label>Year</label><select id="year"></select></div>
+    <div class="control"><label>Region</label><select id="region"></select></div>
+    <div class="control"><label>X factor</label><select id="factor"><option value="income">Net income</option><option value="pop">Population</option></select></div>
+    <div class="toggle" id="weightToggle">
+      <button data-weight="false" class="active">Unweighted</button>
+      <button data-weight="true">Population-weighted</button>
+    </div>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi"><div class="klabel">Average life expectancy</div><div class="kvalue" id="k1">—</div><div class="kfoot" id="k1f">—</div></div>
+    <div class="kpi"><div class="klabel">Average net income</div><div class="kvalue" id="k2">—</div><div class="kfoot" id="k2f">—</div></div>
+    <div class="kpi"><div class="klabel">Correlation</div><div class="kvalue" id="k3">—</div><div class="kfoot" id="k3f">—</div></div>
+    <div class="kpi"><div class="klabel">Regional gap</div><div class="kvalue" id="k4">—</div><div class="kfoot" id="k4f">—</div></div>
+  </section>
+
+  <main class="main">
+    <section class="panel scatter-panel">
+      <div class="phead">
+        <div><div class="ptitle" id="scatterTitle">Scatter plot</div><div class="psub" id="scatterSub">Bubble size = population · Line = regression</div></div>
+        <div class="badge" id="scatterBadge">r = —</div>
+      </div>
+      <div class="chart" id="scatterChart"></div>
+    </section>
+
+    <section class="panel">
+      <div class="phead">
+        <div><div class="ptitle">Region profile</div><div class="psub">Selected region details</div></div>
+        <div class="badge" id="regionBadge">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="mini"><div class="mini-label">Life expectancy</div><div class="mini-value" id="rLife">—</div></div>
+        <div class="mini"><div class="mini-label">Rank</div><div class="mini-value" id="rRank">—</div></div>
+      </div>
+      <div class="detail-list" id="detailList"></div>
+    </section>
+
+    <section class="panel trend-panel">
+      <div class="phead">
+        <div><div class="ptitle" id="trendTitle">Trend over time</div><div class="psub">Selected region vs population-weighted national average</div></div>
+        <div class="badge" id="trendBadge">—</div>
+      </div>
+      <div class="chart" id="trendChart"></div>
+    </section>
+
+    <section class="panel">
+      <div class="phead">
+        <div><div class="ptitle">Ranking</div><div class="psub">Life expectancy por territorio</div></div>
+        <div class="badge" id="rankingBadge">Top / Bottom</div>
+      </div>
+      <div class="chart" id="rankingChart"></div>
+    </section>
+  </main>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const DATA = [{"name":"Andalucía","code":"AND","year":2020,"life":81.54,"income":9990,"pop":8478084},{"name":"Andalucía","code":"AND","year":2019,"life":82.22,"income":9160,"pop":8427404},{"name":"Andalucía","code":"AND","year":2018,"life":81.76,"income":9258,"pop":8410094},{"name":"Andalucía","code":"AND","year":2017,"life":81.83,"income":9116,"pop":8408825},{"name":"Andalucía","code":"AND","year":2016,"life":81.85,"income":8398,"pop":8403774},{"name":"Andalucía","code":"AND","year":2015,"life":81.37,"income":7942,"pop":8399618},{"name":"Andalucía","code":"AND","year":2014,"life":81.72,"income":8079,"pop":8388875},{"name":"Andalucía","code":"AND","year":2013,"life":81.49,"income":8408,"pop":8393159},{"name":"Andalucía","code":"AND","year":2012,"life":80.91,"income":8845,"pop":8377809},{"name":"Andalucía","code":"AND","year":2011,"life":80.88,"income":8764,"pop":8332087},{"name":"Andalucía","code":"AND","year":2010,"life":80.76,"income":9293,"pop":8276017},{"name":"Andalucía","code":"AND","year":2009,"life":80.3,"income":9406,"pop":8212986},{"name":"Andalucía","code":"AND","year":2008,"life":79.93,"income":9007,"pop":8118575},{"name":"Aragón","code":"ARA","year":2020,"life":82.39,"income":13097,"pop":1330333},{"name":"Aragón","code":"ARA","year":2019,"life":83.9,"income":12300,"pop":1320586},{"name":"Aragón","code":"ARA","year":2018,"life":83.45,"income":11990,"pop":1313135},{"name":"Aragón","code":"ARA","year":2017,"life":83.23,"income":12110,"pop":1316040},{"name":"Aragón","code":"ARA","year":2016,"life":83.35,"income":11649,"pop":1318571},{"name":"Aragón","code":"ARA","year":2015,"life":82.75,"income":12427,"pop":1326403},{"name":"Aragón","code":"ARA","year":2014,"life":82.86,"income":12037,"pop":1331301},{"name":"Aragón","code":"ARA","year":2013,"life":83.08,"income":12022,"pop":1338308},{"name":"Aragón","code":"ARA","year":2012,"life":82.66,"income":11904,"pop":1343790},{"name":"Aragón","code":"ARA","year":2011,"life":82.33,"income":11657,"pop":1344396},{"name":"Aragón","code":"ARA","year":2010,"life":82.18,"income":11968,"pop":1344184},{"name":"Aragón","code":"ARA","year":2009,"life":81.96,"income":12411,"pop":1342778},{"name":"Aragón","code":"ARA","year":2008,"life":81.84,"income":11485,"pop":1325426},{"name":"Asturias, Principado de","code":"AST","year":2020,"life":82.09,"income":12786,"pop":1018899},{"name":"Asturias, Principado de","code":"AST","year":2019,"life":82.83,"income":12523,"pop":1022205},{"name":"Asturias, Principado de","code":"AST","year":2018,"life":82.63,"income":12085,"pop":1027624},{"name":"Asturias, Principado de","code":"AST","year":2017,"life":82.58,"income":12244,"pop":1034277},{"name":"Asturias, Principado de","code":"AST","year":2016,"life":82.37,"income":12060,"pop":1040925},{"name":"Asturias, Principado de","code":"AST","year":2015,"life":82.2,"income":11427,"pop":1049875},{"name":"Asturias, Principado de","code":"AST","year":2014,"life":82.11,"income":11251,"pop":1058975},{"name":"Asturias, Principado de","code":"AST","year":2013,"life":82.19,"income":11211,"pop":1067802},{"name":"Asturias, Principado de","code":"AST","year":2012,"life":81.52,"income":11767,"pop":1074304},{"name":"Asturias, Principado de","code":"AST","year":2011,"life":81.3,"income":11779,"pop":1075877},{"name":"Asturias, Principado de","code":"AST","year":2010,"life":81.18,"income":12589,"pop":1077103},{"name":"Asturias, Principado de","code":"AST","year":2009,"life":81.09,"income":12630,"pop":1076280},{"name":"Asturias, Principado de","code":"AST","year":2008,"life":80.7,"income":11880,"pop":1071081},{"name":"Balears, Illes","code":"BAL","year":2020,"life":83.46,"income":12658,"pop":1210725},{"name":"Balears, Illes","code":"BAL","year":2019,"life":83.71,"income":12410,"pop":1188220},{"name":"Balears, Illes","code":"BAL","year":2018,"life":83.23,"income":13240,"pop":1166923},{"name":"Balears, Illes","code":"BAL","year":2017,"life":82.9,"income":12665,"pop":1150935},{"name":"Balears, Illes","code":"BAL","year":2016,"life":83.03,"income":12222,"pop":1135527},{"name":"Balears, Illes","code":"BAL","year":2015,"life":82.42,"income":10828,"pop":1124972},{"name":"Balears, Illes","code":"BAL","year":2014,"life":82.7,"income":10660,"pop":1115841},{"name":"Balears, Illes","code":"BAL","year":2013,"life":82.62,"income":10386,"pop":1110115},{"name":"Balears, Illes","code":"BAL","year":2012,"life":81.87,"income":11005,"pop":1100715},{"name":"Balears, Illes","code":"BAL","year":2011,"life":81.93,"income":11126,"pop":1091656},{"name":"Balears, Illes","code":"BAL","year":2010,"life":81.56,"income":11485,"pop":1083683},{"name":"Balears, Illes","code":"BAL","year":2009,"life":81.15,"income":11821,"pop":1070164},{"name":"Balears, Illes","code":"BAL","year":2008,"life":81.19,"income":11229,"pop":1042855},{"name":"Canarias","code":"CAN","year":2020,"life":82.67,"income":9935,"pop":2236992},{"name":"Canarias","code":"CAN","year":2019,"life":82.79,"income":9487,"pop":2206901},{"name":"Canarias","code":"CAN","year":2018,"life":82.1,"income":8964,"pop":2177048},{"name":"Canarias","code":"CAN","year":2017,"life":82.39,"income":8863,"pop":2154924},{"name":"Canarias","code":"CAN","year":2016,"life":82.19,"income":8702,"pop":2135209},{"name":"Canarias","code":"CAN","year":2015,"life":81.86,"income":8640,"pop":2126144},{"name":"Canarias","code":"CAN","year":2014,"life":81.98,"income":8302,"pop":2114845},{"name":"Canarias","code":"CAN","year":2013,"life":82.05,"income":8513,"pop":2105232},{"name":"Canarias","code":"CAN","year":2012,"life":81.44,"income":8423,"pop":2085928},{"name":"Canarias","code":"CAN","year":2011,"life":81.29,"income":8610,"pop":2064876},{"name":"Canarias","code":"CAN","year":2010,"life":81.39,"income":9202,"pop":2045168},{"name":"Canarias","code":"CAN","year":2009,"life":80.91,"income":8932,"pop":2025486},{"name":"Canarias","code":"CAN","year":2008,"life":79.8,"income":8902,"pop":1991945},{"name":"Cantabria","code":"CNT","year":2020,"life":83.02,"income":12748,"pop":582388},{"name":"Cantabria","code":"CNT","year":2019,"life":83.6,"income":12205,"pop":581641},{"name":"Cantabria","code":"CNT","year":2018,"life":83.35,"income":11239,"pop":581294},{"name":"Cantabria","code":"CNT","year":2017,"life":83.33,"income":11293,"pop":581476},{"name":"Cantabria","code":"CNT","year":2016,"life":83.16,"income":10670,"pop":582504},{"name":"Cantabria","code":"CNT","year":2015,"life":82.71,"income":10494,"pop":585359},{"name":"Cantabria","code":"CNT","year":2014,"life":82.79,"income":9824,"pop":587682},{"name":"Cantabria","code":"CNT","year":2013,"life":82.97,"income":9843,"pop":590037},{"name":"Cantabria","code":"CNT","year":2012,"life":82.54,"income":10388,"pop":592387},{"name":"Cantabria","code":"CNT","year":2011,"life":82.42,"income":10495,"pop":590874},{"name":"Cantabria","code":"CNT","year":2010,"life":82.06,"income":11083,"pop":588518},{"name":"Cantabria","code":"CNT","year":2009,"life":81.96,"income":12184,"pop":584655},{"name":"Cantabria","code":"CNT","year":2008,"life":81.62,"income":11232,"pop":577266},{"name":"Castilla y León","code":"CYL","year":2020,"life":82.53,"income":12697,"pop":2401307},{"name":"Castilla y León","code":"CYL","year":2019,"life":84.2,"income":12003,"pop":2407733},{"name":"Castilla y León","code":"CYL","year":2018,"life":83.92,"income":11949,"pop":2418556},{"name":"Castilla y León","code":"CYL","year":2017,"life":83.82,"income":11239,"pop":2435867},{"name":"Castilla y León","code":"CYL","year":2016,"life":83.82,"income":10815,"pop":2454454},{"name":"Castilla y León","code":"CYL","year":2015,"life":83.58,"income":10570,"pop":2478079},{"name":"Castilla y León","code":"CYL","year":2014,"life":83.61,"income":10406,"pop":2495689},{"name":"Castilla y León","code":"CYL","year":2013,"life":83.48,"income":10760,"pop":2518528},{"name":"Castilla y León","code":"CYL","year":2012,"life":83.16,"income":10855,"pop":2537654},{"name":"Castilla y León","code":"CYL","year":2011,"life":83.17,"income":10841,"pop":2545286},{"name":"Castilla y León","code":"CYL","year":2010,"life":82.9,"income":10946,"pop":2547408},{"name":"Castilla y León","code":"CYL","year":2009,"life":82.67,"income":11147,"pop":2549174},{"name":"Castilla y León","code":"CYL","year":2008,"life":82.22,"income":10488,"pop":2541717},{"name":"Castilla - La Mancha","code":"CYM","year":2020,"life":81.22,"income":10485,"pop":2045554},{"name":"Castilla - La Mancha","code":"CYM","year":2019,"life":83.57,"income":9715,"pop":2034877},{"name":"Castilla - La Mancha","code":"CYM","year":2018,"life":83.42,"income":9533,"pop":2032595},{"name":"Castilla - La Mancha","code":"CYM","year":2017,"life":83.01,"income":9045,"pop":2040939},{"name":"Castilla - La Mancha","code":"CYM","year":2016,"life":83.25,"income":8731,"pop":2048900},{"name":"Castilla - La Mancha","code":"CYM","year":2015,"life":82.84,"income":8498,"pop":2062767},{"name":"Castilla - La Mancha","code":"CYM","year":2014,"life":83.28,"income":8545,"pop":2075197},{"name":"Castilla - La Mancha","code":"CYM","year":2013,"life":83.09,"income":8425,"pop":2094391},{"name":"Castilla - La Mancha","code":"CYM","year":2012,"life":82.69,"income":8878,"pop":2105936},{"name":"Castilla - La Mancha","code":"CYM","year":2011,"life":82.77,"income":9105,"pop":2099057},{"name":"Castilla - La Mancha","code":"CYM","year":2010,"life":82.71,"income":9892,"pop":2084470},{"name":"Castilla - La Mancha","code":"CYM","year":2009,"life":82.29,"income":9631,"pop":2066417},{"name":"Castilla - La Mancha","code":"CYM","year":2008,"life":81.77,"income":9064,"pop":2031828},{"name":"Cataluña","code":"CAT","year":2020,"life":82.26,"income":14170,"pop":7652348},{"name":"Cataluña","code":"CAT","year":2019,"life":83.83,"income":13527,"pop":7566430},{"name":"Cataluña","code":"CAT","year":2018,"life":83.41,"income":13338,"pop":7488717},{"name":"Cataluña","code":"CAT","year":2017,"life":83.33,"income":12712,"pop":7441140},{"name":"Cataluña","code":"CAT","year":2016,"life":83.43,"income":12660,"pop":7408290},{"name":"Cataluña","code":"CAT","year":2015,"life":83.09,"income":12283,"pop":7396991},{"name":"Cataluña","code":"CAT","year":2014,"life":83.17,"income":12205,"pop":7416237},{"name":"Cataluña","code":"CAT","year":2013,"life":82.97,"income":12111,"pop":7480921},{"name":"Cataluña","code":"CAT","year":2012,"life":82.49,"income":12199,"pop":7514992},{"name":"Cataluña","code":"CAT","year":2011,"life":82.57,"income":12209,"pop":7493252},{"name":"Cataluña","code":"CAT","year":2010,"life":82.26,"income":12890,"pop":7463471},{"name":"Cataluña","code":"CAT","year":2009,"life":81.89,"income":12733,"pop":7427089},{"name":"Cataluña","code":"CAT","year":2008,"life":81.63,"income":12436,"pop":7311146},{"name":"Comunitat Valenciana","code":"VAL","year":2020,"life":82.36,"income":11332,"pop":5029341},{"name":"Comunitat Valenciana","code":"VAL","year":2019,"life":83.0,"income":10611,"pop":4974969},{"name":"Comunitat Valenciana","code":"VAL","year":2018,"life":82.58,"income":10232,"pop":4946233},{"name":"Comunitat Valenciana","code":"VAL","year":2017,"life":82.5,"income":9801,"pop":4935084},{"name":"Comunitat Valenciana","code":"VAL","year":2016,"life":82.59,"income":9265,"pop":4932347},{"name":"Comunitat Valenciana","code":"VAL","year":2015,"life":82.23,"income":9098,"pop":4939674},{"name":"Comunitat Valenciana","code":"VAL","year":2014,"life":82.41,"income":9144,"pop":4956427},{"name":"Comunitat Valenciana","code":"VAL","year":2013,"life":82.37,"income":9375,"pop":4987017},{"name":"Comunitat Valenciana","code":"VAL","year":2012,"life":81.86,"income":9965,"pop":5009647},{"name":"Comunitat Valenciana","code":"VAL","year":2011,"life":81.76,"income":10236,"pop":4999211},{"name":"Comunitat Valenciana","code":"VAL","year":2010,"life":81.55,"income":10555,"pop":4989631},{"name":"Comunitat Valenciana","code":"VAL","year":2009,"life":81.27,"income":10502,"pop":4981276},{"name":"Comunitat Valenciana","code":"VAL","year":2008,"life":80.85,"income":9864,"pop":4928093},{"name":"Extremadura","code":"EXT","year":2020,"life":81.78,"income":9147,"pop":1061979},{"name":"Extremadura","code":"EXT","year":2019,"life":82.79,"income":8796,"pop":1065424},{"name":"Extremadura","code":"EXT","year":2018,"life":82.5,"income":8503,"pop":1070453},{"name":"Extremadura","code":"EXT","year":2017,"life":82.24,"income":8250,"pop":1077506},{"name":"Extremadura","code":"EXT","year":2016,"life":82.29,"income":8674,"pop":1084969},{"name":"Extremadura","code":"EXT","year":2015,"life":82.02,"income":8469,"pop":1091623},{"name":"Extremadura","code":"EXT","year":2014,"life":82.34,"income":7729,"pop":1096421},{"name":"Extremadura","code":"EXT","year":2013,"life":81.85,"income":8224,"pop":1100968},{"name":"Extremadura","code":"EXT","year":2012,"life":81.43,"income":8238,"pop":1104343},{"name":"Extremadura","code":"EXT","year":2011,"life":81.74,"income":8725,"pop":1102300},{"name":"Extremadura","code":"EXT","year":2010,"life":81.21,"income":8897,"pop":1099605},{"name":"Extremadura","code":"EXT","year":2009,"life":81.05,"income":9028,"pop":1094691},{"name":"Extremadura","code":"EXT","year":2008,"life":81.03,"income":8107,"pop":1089650},{"name":"Galicia","code":"GAL","year":2020,"life":83.33,"income":11469,"pop":2702592},{"name":"Galicia","code":"GAL","year":2019,"life":83.51,"income":11218,"pop":2700441},{"name":"Galicia","code":"GAL","year":2018,"life":83.09,"income":11239,"pop":2703149},{"name":"Galicia","code":"GAL","year":2017,"life":83.07,"income":10753,"pop":2710129},{"name":"Galicia","code":"GAL","year":2016,"life":82.65,"income":10439,"pop":2720102},{"name":"Galicia","code":"GAL","year":2015,"life":82.62,"income":10212,"pop":2734656},{"name":"Galicia","code":"GAL","year":2014,"life":82.92,"income":10235,"pop":2747226},{"name":"Galicia","code":"GAL","year":2013,"life":82.6,"income":10106,"pop":2761970},{"name":"Galicia","code":"GAL","year":2012,"life":82.24,"income":10266,"pop":2771916},{"name":"Galicia","code":"GAL","year":2011,"life":82.11,"income":10370,"pop":2773415},{"name":"Galicia","code":"GAL","year":2010,"life":81.93,"income":10504,"pop":2772457},{"name":"Galicia","code":"GAL","year":2009,"life":81.46,"income":10026,"pop":2767474},{"name":"Galicia","code":"GAL","year":2008,"life":81.31,"income":9482,"pop":2754768},{"name":"Madrid, Comunidad de","code":"MAD","year":2020,"life":82.33,"income":14580,"pop":6747068},{"name":"Madrid, Comunidad de","code":"MAD","year":2019,"life":84.99,"income":14199,"pop":6641648},{"name":"Madrid, Comunidad de","code":"MAD","year":2018,"life":84.78,"income":13279,"pop":6549519},{"name":"Madrid, Comunidad de","code":"MAD","year":2017,"life":84.53,"income":13099,"pop":6476705},{"name":"Madrid, Comunidad de","code":"MAD","year":2016,"life":84.54,"income":12647,"pop":6424275},{"name":"Madrid, Comunidad de","code":"MAD","year":2015,"life":84.0,"income":12534,"pop":6385298},{"name":"Madrid, Comunidad de","code":"MAD","year":2014,"life":84.22,"income":12597,"pop":6378297},{"name":"Madrid, Comunidad de","code":"MAD","year":2013,"life":84.14,"income":12823,"pop":6414709},{"name":"Madrid, Comunidad de","code":"MAD","year":2012,"life":83.64,"income":13155,"pop":6425573},{"name":"Madrid, Comunidad de","code":"MAD","year":2011,"life":83.63,"income":13192,"pop":6394239},{"name":"Madrid, Comunidad de","code":"MAD","year":2010,"life":83.39,"income":13436,"pop":6373532},{"name":"Madrid, Comunidad de","code":"MAD","year":2009,"life":82.93,"income":13564,"pop":6327594},{"name":"Madrid, Comunidad de","code":"MAD","year":2008,"life":82.58,"income":12496,"pop":6226195},{"name":"Murcia, Región de","code":"MUR","year":2020,"life":82.27,"income":9850,"pop":1504869},{"name":"Murcia, Región de","code":"MUR","year":2019,"life":82.63,"income":8956,"pop":1487663},{"name":"Murcia, Región de","code":"MUR","year":2018,"life":82.65,"income":9111,"pop":1475569},{"name":"Murcia, Región de","code":"MUR","year":2017,"life":82.41,"income":8702,"pop":1472977},{"name":"Murcia, Región de","code":"MUR","year":2016,"life":82.52,"income":8273,"pop":1466474},{"name":"Murcia, Región de","code":"MUR","year":2015,"life":82.22,"income":7924,"pop":1463773},{"name":"Murcia, Región de","code":"MUR","year":2014,"life":82.47,"income":7767,"pop":1461803},{"name":"Murcia, Región de","code":"MUR","year":2013,"life":82.28,"income":8253,"pop":1461987},{"name":"Murcia, Región de","code":"MUR","year":2012,"life":81.72,"income":8474,"pop":1461928},{"name":"Murcia, Región de","code":"MUR","year":2011,"life":81.71,"income":8437,"pop":1459076},{"name":"Murcia, Región de","code":"MUR","year":2010,"life":81.62,"income":8818,"pop":1453545},{"name":"Murcia, Región de","code":"MUR","year":2009,"life":80.9,"income":9150,"pop":1441783},{"name":"Murcia, Región de","code":"MUR","year":2008,"life":80.43,"income":9119,"pop":1419567},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2020,"life":83.36,"income":15094,"pop":656509},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2019,"life":84.57,"income":13937,"pop":649946},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2018,"life":84.16,"income":13585,"pop":643866},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2017,"life":83.82,"income":13583,"pop":640337},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2016,"life":83.83,"income":13408,"pop":637486},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2015,"life":83.76,"income":13300,"pop":636402},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2014,"life":83.46,"income":13221,"pop":636450},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2013,"life":83.5,"income":13608,"pop":638949},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2012,"life":83.42,"income":14041,"pop":640023},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2011,"life":83.47,"income":14301,"pop":637099},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2010,"life":83.68,"income":14276,"pop":633017},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2009,"life":82.9,"income":14175,"pop":627276},{"name":"Navarra, Comunidad Foral de","code":"NAV","year":2008,"life":82.29,"income":13123,"pop":616711},{"name":"País Vasco","code":"EUS","year":2020,"life":83.17,"income":15813,"pop":2189138},{"name":"País Vasco","code":"EUS","year":2019,"life":83.97,"income":15300,"pop":2177880},{"name":"País Vasco","code":"EUS","year":2018,"life":83.65,"income":14722,"pop":2170868},{"name":"País Vasco","code":"EUS","year":2017,"life":83.54,"income":14397,"pop":2167283},{"name":"País Vasco","code":"EUS","year":2016,"life":83.43,"income":14345,"pop":2164066},{"name":"País Vasco","code":"EUS","year":2015,"life":83.09,"income":13836,"pop":2165100},{"name":"País Vasco","code":"EUS","year":2014,"life":83.35,"income":14281,"pop":2167166},{"name":"País Vasco","code":"EUS","year":2013,"life":83.13,"income":14312,"pop":2177006},{"name":"País Vasco","code":"EUS","year":2012,"life":82.75,"income":13857,"pop":2184696},{"name":"País Vasco","code":"EUS","year":2011,"life":82.46,"income":14046,"pop":2183134},{"name":"País Vasco","code":"EUS","year":2010,"life":82.42,"income":14468,"pop":2179532},{"name":"País Vasco","code":"EUS","year":2009,"life":81.98,"income":14838,"pop":2174080},{"name":"País Vasco","code":"EUS","year":2008,"life":81.74,"income":14038,"pop":2159427},{"name":"Rioja, La","code":"RIO","year":2020,"life":82.47,"income":13504,"pop":315931},{"name":"Rioja, La","code":"RIO","year":2019,"life":83.81,"income":12697,"pop":313571},{"name":"Rioja, La","code":"RIO","year":2018,"life":83.61,"income":12029,"pop":312884},{"name":"Rioja, La","code":"RIO","year":2017,"life":83.6,"income":12131,"pop":312618},{"name":"Rioja, La","code":"RIO","year":2016,"life":83.79,"income":11589,"pop":312810},{"name":"Rioja, La","code":"RIO","year":2015,"life":83.36,"income":11132,"pop":313569},{"name":"Rioja, La","code":"RIO","year":2014,"life":83.78,"income":11120,"pop":315223},{"name":"Rioja, La","code":"RIO","year":2013,"life":83.61,"income":10686,"pop":318639},{"name":"Rioja, La","code":"RIO","year":2012,"life":82.66,"income":11270,"pop":320951},{"name":"Rioja, La","code":"RIO","year":2011,"life":82.85,"income":10712,"pop":320850},{"name":"Rioja, La","code":"RIO","year":2010,"life":82.95,"income":10756,"pop":319939},{"name":"Rioja, La","code":"RIO","year":2009,"life":82.52,"income":11387,"pop":319786},{"name":"Rioja, La","code":"RIO","year":2008,"life":81.93,"income":10916,"pop":316192},{"name":"Ceuta","code":"CEU","year":2020,"life":79.28,"income":9853,"pop":84085},{"name":"Ceuta","code":"CEU","year":2019,"life":80.55,"income":10164,"pop":84829},{"name":"Ceuta","code":"CEU","year":2018,"life":80.51,"income":9784,"pop":85209},{"name":"Ceuta","code":"CEU","year":2017,"life":79.31,"income":9676,"pop":85033},{"name":"Ceuta","code":"CEU","year":2016,"life":80.73,"income":9435,"pop":84652},{"name":"Ceuta","code":"CEU","year":2015,"life":80.27,"income":8512,"pop":84692},{"name":"Ceuta","code":"CEU","year":2014,"life":79.88,"income":8712,"pop":84674},{"name":"Ceuta","code":"CEU","year":2013,"life":79.38,"income":9336,"pop":84534},{"name":"Ceuta","code":"CEU","year":2012,"life":80.18,"income":9990,"pop":83837},{"name":"Ceuta","code":"CEU","year":2011,"life":79.43,"income":10030,"pop":81627},{"name":"Ceuta","code":"CEU","year":2010,"life":78.52,"income":9616,"pop":79294},{"name":"Ceuta","code":"CEU","year":2009,"life":78.09,"income":8702,"pop":76922},{"name":"Ceuta","code":"CEU","year":2008,"life":78.76,"income":8047,"pop":75252},{"name":"Melilla","code":"MEL","year":2020,"life":78.82,"income":11427,"pop":84473},{"name":"Melilla","code":"MEL","year":2019,"life":80.71,"income":11733,"pop":84689},{"name":"Melilla","code":"MEL","year":2018,"life":80.22,"income":12507,"pop":84708},{"name":"Melilla","code":"MEL","year":2017,"life":80.28,"income":10161,"pop":84943},{"name":"Melilla","code":"MEL","year":2016,"life":80.49,"income":10883,"pop":84764},{"name":"Melilla","code":"MEL","year":2015,"life":79.93,"income":10027,"pop":84570},{"name":"Melilla","code":"MEL","year":2014,"life":80.06,"income":11619,"pop":83870},{"name":"Melilla","code":"MEL","year":2013,"life":80.36,"income":11313,"pop":83619},{"name":"Melilla","code":"MEL","year":2012,"life":80.3,"income":11761,"pop":81786},{"name":"Melilla","code":"MEL","year":2011,"life":79.93,"income":11981,"pop":78863},{"name":"Melilla","code":"MEL","year":2010,"life":81.13,"income":11459,"pop":76047},{"name":"Melilla","code":"MEL","year":2009,"life":80.56,"income":11048,"pop":73361},{"name":"Melilla","code":"MEL","year":2008,"life":78.41,"income":11065,"pop":71244}];
+let state = {year:2019, region:"MAD", factor:"income", weighted:false};
+const $ = id => document.getElementById(id);
+const fmt0 = new Intl.NumberFormat("en-GB",{maximumFractionDigits:0});
+const fmt1 = new Intl.NumberFormat("en-GB",{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmt2 = new Intl.NumberFormat("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur = new Intl.NumberFormat("en-GB",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+function rowsYear(y){return DATA.filter(d=>d.year===+y)}
+function mean(arr){return arr.reduce((a,b)=>a+b,0)/arr.length}
+function weightedMean(rows,key){let sw=0,sv=0;rows.forEach(r=>{sw+=r.pop;sv+=r[key]*r.pop}); return sv/sw}
+function corr(rows,xk,yk,weighted=false){
+  if(!weighted){
+    const xs=rows.map(r=>r[xk]), ys=rows.map(r=>r[yk]); const mx=mean(xs), my=mean(ys);
+    let num=0,dx=0,dy=0;
+    for(let i=0;i<rows.length;i++){ const a=xs[i]-mx, b=ys[i]-my; num+=a*b; dx+=a*a; dy+=b*b; }
+    return num/Math.sqrt(dx*dy);
+  }
+  let sw=0,mx=0,my=0;
+  rows.forEach(r=>{sw+=r.pop; mx+=r[xk]*r.pop; my+=r[yk]*r.pop;});
+  mx/=sw; my/=sw;
+  let num=0,dx=0,dy=0;
+  rows.forEach(r=>{const a=r[xk]-mx,b=r[yk]-my,w=r.pop; num+=w*a*b; dx+=w*a*a; dy+=w*b*b;});
+  return num/Math.sqrt(dx*dy);
+}
+function regression(rows,xk,yk,weighted=false){
+  let sw=0,mx=0,my=0;
+  rows.forEach(r=>{const w=weighted?r.pop:1; sw+=w; mx+=r[xk]*w; my+=r[yk]*w;});
+  mx/=sw; my/=sw;
+  let cov=0,vx=0;
+  rows.forEach(r=>{const w=weighted?r.pop:1; cov+=w*(r[xk]-mx)*(r[yk]-my); vx+=w*(r[xk]-mx)*(r[xk]-mx);});
+  const b=cov/vx, a=my-b*mx; return {a,b};
+}
+function showTip(e,html){ const t=$("tooltip"); t.innerHTML=html; t.style.opacity=1; t.style.left=e.clientX+"px"; t.style.top=e.clientY+"px"; }
+function hideTip(){ $("tooltip").style.opacity=0; }
+function S(tag,attrs={}){
+  const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  return el;
+}
+function factorMeta(){
+  return state.factor==="income"
+    ? {key:"income", label:"Net income", fmt:v=>eur.format(v), short:v=>fmt0.format(v/1000)+"k"}
+    : {key:"pop", label:"Population", fmt:v=>fmt0.format(v), short:v=>fmt1.format(v/1e6)+"M"};
+}
+function fillControls(){
+  const years=[...new Set(DATA.map(d=>d.year))].sort((a,b)=>b-a);
+  $("year").innerHTML=years.map(y=>`<option value="${y}" ${state.year===y?"selected":""}>${y}</option>`).join("");
+  const regs=[...new Map(DATA.map(d=>[d.code,d.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1],"en"));
+  $("region").innerHTML=regs.map(([c,n])=>`<option value="${c}" ${state.region===c?"selected":""}>${n}</option>`).join("");
+  $("factor").value=state.factor;
+}
+function renderKPIs(){
+  const d=rowsYear(state.year);
+  const avgLife=state.weighted?weightedMean(d,"life"):mean(d.map(x=>x.life));
+  const avgIncome=state.weighted?weightedMean(d,"income"):mean(d.map(x=>x.income));
+  const meta=factorMeta(); const r=corr(d,meta.key,"life",state.weighted);
+  const sorted=[...d].sort((a,b)=>b.life-a.life), gap=sorted[0].life-sorted.at(-1).life;
+  $("k1").textContent=fmt2.format(avgLife)+" years";
+  $("k1f").textContent=state.weighted?"Population-weighted average":"Unweighted average";
+  $("k2").textContent=eur.format(avgIncome);
+  $("k2f").textContent="Average net income";
+  $("k3").textContent=(r>=0?"+":"")+fmt2.format(r);
+  $("k3f").textContent=`${meta.label} vs life expectancy`;
+  $("k4").textContent=fmt2.format(gap)+" years";
+  $("k4f").textContent=`${sorted[0].name} vs ${sorted.at(-1).name}`;
+}
+function renderScatter(){
+  const host=$("scatterChart"); host.innerHTML="";
+  const d=rowsYear(state.year), meta=factorMeta(), xk=meta.key, yk="life";
+  const xs=d.map(r=>r[xk]), ys=d.map(r=>r[yk]);
+  const xmin=Math.min(...xs), xmax=Math.max(...xs), ymin=Math.min(...ys), ymax=Math.max(...ys);
+  const xp=(xmax-xmin)*0.08||1, yp=(ymax-ymin)*0.12||1;
+  const w=920,h=300,p={l:55,r:24,t:14,b:38},iw=w-p.l-p.r,ih=h-p.t-p.b;
+  const sx=v=>p.l+(v-(xmin-xp))/(xmax-xmin+2*xp)*iw;
+  const sy=v=>p.t+(ymax+yp-v)/(ymax-ymin+2*yp)*ih;
+  const svg=S("svg",{viewBox:`0 0 ${w} ${h}`, preserveAspectRatio:"none"});
+  for(let i=0;i<=4;i++){
+    const yy=p.t+ih*i/4; svg.appendChild(S("line",{x1:p.l,y1:yy,x2:w-p.r,y2:yy,class:"grid"}));
+    const t=S("text",{x:p.l-8,y:yy+3,class:"tick","text-anchor":"end"}); t.textContent=fmt1.format((ymax+yp)-((ymax-ymin+2*yp)*i/4)); svg.appendChild(t);
+  }
+  for(let i=0;i<=5;i++){
+    const xx=p.l+iw*i/5; svg.appendChild(S("line",{x1:xx,y1:p.t,x2:xx,y2:h-p.b,class:"grid"}));
+    const val=(xmin-xp)+((xmax-xmin+2*xp)*i/5); const t=S("text",{x:xx,y:h-12,class:"tick","text-anchor":i===0?"start":i===5?"end":"middle"}); t.textContent=meta.short(val); svg.appendChild(t);
+  }
+  const reg=regression(d,xk,yk,state.weighted), x1=xmin-xp, x2=xmax+xp;
+  svg.appendChild(S("line",{x1:sx(x1),y1:sy(reg.a+reg.b*x1),x2:sx(x2),y2:sy(reg.a+reg.b*x2),class:"regline"}));
+  const minR=Math.sqrt(Math.min(...d.map(r=>r.pop))), maxR=Math.sqrt(Math.max(...d.map(r=>r.pop)));
+  d.forEach(r=>{
+    const rr=6+(Math.sqrt(r.pop)-minR)/(maxR-minR||1)*11;
+    const c=S("circle",{cx:sx(r[xk]), cy:sy(r.life), r:rr, class:`dot ${r.code===state.region?"sel":""}`});
+    c.addEventListener("mousemove",e=>showTip(e,`<b>${r.name}</b><br>${state.year}<br>Life expectancy: ${fmt2.format(r.life)} years<br>${meta.label}: ${meta.fmt(r[xk])}<br>Population: ${fmt0.format(r.pop)}`));
+    c.addEventListener("mouseleave",hideTip);
+    c.addEventListener("click",()=>{state.region=r.code;$("region").value=r.code;render();});
+    svg.appendChild(c);
+  });
+  const sel=d.find(r=>r.code===state.region);
+  if(sel){ const l=S("text",{x:sx(sel[xk])+12,y:sy(sel.life)-12,class:"lbl"}); l.textContent=sel.name; svg.appendChild(l); }
+  const xt=S("text",{x:p.l+iw/2,y:h-2,class:"axis-title","text-anchor":"middle"}); xt.textContent=meta.label; svg.appendChild(xt);
+  const yt=S("text",{x:13,y:p.t+ih/2,class:"axis-title","text-anchor":"middle",transform:`rotate(-90 13 ${p.t+ih/2})`}); yt.textContent="Life expectancy (years)"; svg.appendChild(yt);
+  host.appendChild(svg);
+  const r=corr(d,xk,yk,state.weighted);
+  $("scatterTitle").textContent=`${meta.label} vs life expectancy`;
+  $("scatterSub").textContent=`${state.year} · Bubble size = population · ${state.weighted?"Population-weighted":"Unweighted"} regression`;
+  $("scatterBadge").textContent=`r = ${(r>=0?"+":"")+fmt2.format(r)}`;
+}
+function renderRegionCard(){
+  const d=rowsYear(state.year);
+  const sorted=[...d].sort((a,b)=>b.life-a.life);
+  const idx=sorted.findIndex(r=>r.code===state.region)+1;
+  const r=d.find(x=>x.code===state.region)||sorted[0];
+  const avgLife=weightedMean(d,"life");
+  $("regionBadge").textContent=r.name;
+  $("rLife").textContent=fmt2.format(r.life);
+  $("rRank").textContent="#"+idx;
+  $("detailList").innerHTML=`
+    <div class="detail-item"><div class="detail-key">Net income</div><div class="detail-val">${eur.format(r.income)}</div></div>
+    <div class="detail-item"><div class="detail-key">Population</div><div class="detail-val">${fmt0.format(r.pop)}</div></div>
+    <div class="detail-item"><div class="detail-key">Difference vs Spain</div><div class="detail-val">${(r.life-avgLife>=0?"+":"") + fmt2.format(r.life-avgLife)} years</div></div>
+    <div class="detail-item"><div class="detail-key">Year</div><div class="detail-val">${r.year}</div></div>
+    <div class="detail-item"><div class="detail-key">Code</div><div class="detail-val">${r.code}</div></div>
+  `;
+}
+function renderTrend(){
+  const host=$("trendChart"); host.innerHTML="";
+  const reg=DATA.filter(r=>r.code===state.region).sort((a,b)=>a.year-b.year);
+  const years=[...new Set(DATA.map(r=>r.year))].sort((a,b)=>a-b);
+  const avg=years.map(y=>({year:y, life:weightedMean(rowsYear(y),"life")}));
+  const all=[...reg.map(r=>r.life), ...avg.map(a=>a.life)];
+  const ymin=Math.min(...all)-0.5, ymax=Math.max(...all)+0.5;
+  const w=920,h=240,p={l:48,r:18,t:14,b:30},iw=w-p.l-p.r,ih=h-p.t-p.b;
+  const sx=v=>p.l+(v-years[0])/(years.at(-1)-years[0])*iw;
+  const sy=v=>p.t+(ymax-v)/(ymax-ymin)*ih;
+  const svg=S("svg",{viewBox:`0 0 ${w} ${h}`, preserveAspectRatio:"none"});
+  for(let i=0;i<=4;i++){
+    const yy=p.t+ih*i/4; svg.appendChild(S("line",{x1:p.l,y1:yy,x2:w-p.r,y2:yy,class:"grid"}));
+    const t=S("text",{x:p.l-8,y:yy+3,class:"tick","text-anchor":"end"}); t.textContent=fmt1.format(ymax-(ymax-ymin)*i/4); svg.appendChild(t);
+  }
+  const d1=avg.map((q,i)=>(i?"L":"M")+sx(q.year)+" "+sy(q.life)).join(" ");
+  const d2=reg.map((q,i)=>(i?"L":"M")+sx(q.year)+" "+sy(q.life)).join(" ");
+  svg.appendChild(S("path",{d:d1,class:"line-avg"}));
+  svg.appendChild(S("path",{d:d2,class:"line-main"}));
+  avg.forEach(q=>svg.appendChild(S("circle",{cx:sx(q.year),cy:sy(q.life),r:2.8,class:"point-avg"})));
+  reg.forEach(q=>{
+    const c=S("circle",{cx:sx(q.year),cy:sy(q.life),r:3.6,class:"point-main"});
+    c.addEventListener("mousemove",e=>showTip(e,`<b>${q.name}</b><br>${q.year}: ${fmt2.format(q.life)} years`));
+    c.addEventListener("mouseleave",hideTip);
+    svg.appendChild(c);
+  });
+  [years[0], 2012, 2016, years.at(-1)].forEach(y=>{
+    const t=S("text",{x:sx(y),y:h-10,class:"tick","text-anchor":"middle"}); t.textContent=y; svg.appendChild(t);
+  });
+  host.appendChild(svg);
+  $("trendTitle").textContent=`Trend · ${reg[0].name}`;
+  $("trendBadge").textContent=`${reg[0].code}`;
+}
+function renderRanking(){
+  const host=$("rankingChart"); host.innerHTML="";
+  const d=[...rowsYear(state.year)].sort((a,b)=>b.life-a.life);
+  const show=[...d.slice(0,4), ...d.slice(-4)];
+  const min=Math.min(...show.map(x=>x.life))-0.25, max=Math.max(...show.map(x=>x.life))+0.15;
+  const w=430,h=240,p={l:128,r:40,t:4,b:6},iw=w-p.l-p.r,band=(h-p.t-p.b)/show.length;
+  const svg=S("svg",{viewBox:`0 0 ${w} ${h}`, preserveAspectRatio:"none"});
+  show.forEach((q,i)=>{
+    const y=p.t+i*band+4,bh=band-8,ww=Math.max(2, (q.life-min)/(max-min)*iw);
+    const label=S("text",{x:p.l-8,y:y+bh*.72,class:"bar-label","text-anchor":"end"}); label.textContent=q.name.length>20?q.name.slice(0,19)+"…":q.name; svg.appendChild(label);
+    const rect=S("rect",{x:p.l,y,width:ww,height:bh,rx:3,class:`bar ${q.code===state.region?"sel":""}`}); svg.appendChild(rect);
+    const val=S("text",{x:p.l+ww+5,y:y+bh*.72,class:"bar-value"}); val.textContent=fmt2.format(q.life); svg.appendChild(val);
+  });
+  host.appendChild(svg);
+  $("rankingBadge").textContent=String(state.year);
+}
+function render(){
+  renderKPIs();
+  renderScatter();
+  renderRegionCard();
+  renderTrend();
+  renderRanking();
+}
+fillControls();
+$("year").addEventListener("change",e=>{state.year=+e.target.value; render();});
+$("region").addEventListener("change",e=>{state.region=e.target.value; render();});
+$("factor").addEventListener("change",e=>{state.factor=e.target.value; render();});
+$("weightToggle").addEventListener("click",e=>{
+  if(!e.target.dataset.weight) return;
+  state.weighted = e.target.dataset.weight==="true";
+  [...e.currentTarget.querySelectorAll("button")].forEach(b=>b.classList.toggle("active", String(state.weighted)===b.dataset.weight));
+  render();
+});
+window.addEventListener("resize",()=>{clearTimeout(window.__r); window.__r=setTimeout(render,100);});
+render();
+</script>
+</body>
+</html>

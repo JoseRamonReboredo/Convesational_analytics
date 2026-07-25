@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Life Expectancy · Advanced EDA</title>
+<style>
+:root{
+  --cream:#F5F1E8;--navy:#183A5A;--blue:#477AA3;--mist:#AFC7D9;--lav:#A9A0C8;
+  --violet:#756F9A;--gold:#C7A05D;--sand:#DCC8A3;--slate:#8D9AA5;
+  --ink:#17364f;--muted:#677684;--card:rgba(255,255,255,.66);--line:rgba(24,58,90,.13);
+  --danger:#8d5f75;--shadow:0 10px 30px rgba(24,58,90,.07);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--cream)}
+body{
+  margin:0;background:
+  radial-gradient(circle at 90% 5%,rgba(169,160,200,.16),transparent 18%),
+  radial-gradient(circle at 8% 32%,rgba(175,199,217,.16),transparent 18%),
+  var(--cream);
+  color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+a{color:inherit;text-decoration:none}
+.shell{width:min(1440px,100%);margin:auto;padding:0 22px 70px}
+.topbar{
+  position:sticky;top:0;z-index:40;margin:0 -22px;padding:11px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:rgba(245,241,232,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)
+}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--navy);position:relative;flex:0 0 auto}
+.logo:before{content:"";position:absolute;left:7px;bottom:7px;width:18px;height:3px;background:var(--gold);border-radius:3px;transform:rotate(-19deg)}
+.logo:after{content:"";position:absolute;right:6px;top:7px;width:8px;height:8px;background:var(--mist);border-radius:50%}
+.brand strong{font-size:13px;color:var(--navy)}
+.brand small{display:block;font-size:9px;color:var(--slate);margin-top:2px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.nav a{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;padding:7px 9px;border-radius:999px;color:var(--slate)}
+.nav a:hover{background:white;color:var(--navy)}
+.hero{
+  min-height:72vh;display:grid;grid-template-columns:1.25fr .75fr;gap:42px;align-items:center;padding:58px 0 44px
+}
+.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:900;margin-bottom:14px}
+h1{font-size:clamp(42px,6vw,82px);line-height:.95;letter-spacing:-.055em;margin:0;color:var(--navy);max-width:950px}
+.hero p{font-size:18px;line-height:1.55;color:var(--muted);max-width:760px;margin:24px 0 0}
+.hero-side{display:grid;gap:10px}
+.stat-card,.card{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)
+}
+.stat-card{padding:20px 21px}
+.stat-card .label{font-size:9px;text-transform:uppercase;letter-spacing:.09em;color:var(--slate);font-weight:900}
+.stat-card .value{font-size:34px;font-weight:900;letter-spacing:-.04em;color:var(--navy);margin-top:7px}
+.stat-card .foot{font-size:10px;color:var(--muted);margin-top:7px;line-height:1.4}
+.section{padding:56px 0 10px;scroll-margin-top:65px}
+.section-head{display:grid;grid-template-columns:.72fr 1.28fr;gap:28px;align-items:start;margin-bottom:22px}
+.section-num{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:900}
+h2{font-size:clamp(27px,3.1vw,48px);letter-spacing:-.04em;line-height:1.04;color:var(--navy);margin:6px 0 0}
+.lead{font-size:16px;line-height:1.6;color:var(--muted);margin:0;max-width:760px}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:18px 0}
+.kpi{padding:15px 16px;background:var(--card);border:1px solid var(--line);border-radius:15px;min-width:0}
+.kpi .label{font-size:8px;color:var(--slate);font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+.kpi .value{font-size:24px;font-weight:900;color:var(--navy);margin-top:7px;white-space:nowrap}
+.kpi .foot{font-size:9px;color:var(--muted);margin-top:5px}
+.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{padding:16px}
+.card h3{font-size:13px;color:var(--navy);margin:0 0 4px}
+.card .sub{font-size:9px;color:var(--slate);margin-bottom:8px}
+.chart{height:390px;position:relative}
+.chart.medium{height:330px}
+.chart.small{height:285px}
+svg{display:block;width:100%;height:100%}
+.gridline{stroke:rgba(24,58,90,.08);stroke-width:1}
+.axis{stroke:rgba(24,58,90,.18);stroke-width:1}
+.tick{fill:var(--slate);font-size:10px}
+.labeltext{fill:var(--navy);font-size:9px;font-weight:800}
+.dot{fill:rgba(71,122,163,.68);stroke:var(--cream);stroke-width:2;cursor:pointer}
+.dot:hover{fill:var(--navy);stroke:var(--gold);stroke-width:2.5}
+.reg{stroke:var(--gold);stroke-width:2.4;stroke-dasharray:7 5}
+.line-income{fill:none;stroke:var(--navy);stroke-width:2.7}
+.line-pop{fill:none;stroke:var(--violet);stroke-width:2.2}
+.line-simple{fill:none;stroke:var(--navy);stroke-width:2.6}
+.line-weighted{fill:none;stroke:var(--gold);stroke-width:2.2}
+.bar{fill:var(--blue)}
+.bar.alt{fill:var(--violet)}
+.bar.gold{fill:var(--gold)}
+.callout{
+  padding:18px 20px;border-radius:16px;background:rgba(199,160,93,.13);border:1px solid rgba(199,160,93,.28);
+  color:var(--navy);font-size:15px;line-height:1.55;margin:14px 0
+}
+.callout strong{font-weight:900}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.control{display:flex;align-items:center;gap:7px;background:white;border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.control label{font-size:8px;text-transform:uppercase;letter-spacing:.07em;color:var(--slate);font-weight:900}
+select,button{font:inherit}
+select{border:0;background:transparent;outline:0;color:var(--navy);font-size:10px;font-weight:800}
+button{
+  border:1px solid var(--line);background:white;color:var(--navy);border-radius:10px;padding:7px 10px;font-size:9px;font-weight:900;cursor:pointer
+}
+button.active{background:var(--navy);color:white;border-color:var(--navy)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:var(--slate);margin-top:8px}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+.insight-list{display:grid;gap:8px}
+.insight{padding:13px 14px;background:rgba(255,255,255,.48);border:1px solid var(--line);border-radius:13px}
+.insight b{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
+.insight span{display:block;font-size:12px;line-height:1.45;color:var(--navy);margin-top:4px;font-weight:730}
+.method-table{width:100%;border-collapse:collapse;font-size:11px}
+.method-table th,.method-table td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.method-table th{font-size:8px;text-transform:uppercase;letter-spacing:.08em;color:var(--slate)}
+.footer{padding:60px 0 20px;color:var(--slate);font-size:10px;line-height:1.5}
+.tooltip{
+  position:fixed;z-index:80;pointer-events:none;opacity:0;background:var(--navy);color:white;border-radius:9px;
+  padding:8px 10px;font-size:10px;line-height:1.35;transform:translate(-50%,-112%);box-shadow:0 12px 28px rgba(24,58,90,.22)
+}
+.sticky-note{
+  position:absolute;top:8px;right:8px;background:rgba(245,241,232,.87);border:1px solid var(--line);
+  padding:5px 7px;border-radius:8px;font-size:8px;color:var(--slate)
+}
+@media(max-width:1000px){
+  .hero,.section-head,.grid2{grid-template-columns:1fr}.hero{min-height:auto;padding-top:40px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}.grid3{grid-template-columns:1fr}.nav{display:none}
+}
+@media(max-width:600px){
+  .shell{padding:0 12px 48px}.topbar{margin:0 -12px;padding:10px 12px}
+  h1{font-size:45px}.hero p{font-size:16px}.kpi-grid{grid-template-columns:1fr 1fr}.chart{height:320px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand"><div class="logo"></div><div><strong>Life Expectancy · Advanced EDA</strong><small>Spain · 2008–2020</small></div></div>
+    <nav class="nav">
+      <a href="#data">Data</a><a href="#income">Income</a><a href="#stability">Stability</a>
+      <a href="#panel">Panel effects</a><a href="#residuals">Residuals</a><a href="#shock">2020 shock</a>
+    </nav>
+  </div>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Exploratory data analysis · 247 observations</div>
+      <h1>What actually moves with life expectancy?</h1>
+      <p>GDP is not available in this dataset. The economic attribute we can test is <strong>net income</strong>. The data show a real income–longevity relationship — but the advanced analysis reveals that it is mainly a <strong>between-region pattern</strong>, not a within-region causal effect.</p>
+    </div>
+    <div class="hero-side">
+      <div class="stat-card"><div class="label">Pooled income correlation</div><div class="value" id="heroPooled">—</div><div class="foot">All 247 region-year observations</div></div>
+      <div class="stat-card"><div class="label">2019 income correlation</div><div class="value" id="hero2019">—</div><div class="foot">Last pre-2020 year · Pearson</div></div>
+      <div class="stat-card"><div class="label">Two-way FE effect</div><div class="value" id="heroFE">—</div><div class="foot">Years of life expectancy per additional €1,000</div></div>
+    </div>
+  </section>
+
+  <section class="section" id="data">
+    <div class="section-head">
+      <div><div class="section-num">01 · Dataset audit</div><h2>A balanced panel with one important limitation</h2></div>
+      <p class="lead">The dataset is structurally clean: every territory is observed for every year from 2008 to 2020. But it contains only three numeric attributes besides time: life expectancy, net income and population. That means GDP, education, healthcare access, age structure, unemployment, smoking and other plausible drivers cannot be tested directly.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Rows</div><div class="value" id="dqRows">—</div><div class="foot">region-year records</div></div>
+      <div class="kpi"><div class="label">Territories</div><div class="value" id="dqRegions">—</div><div class="foot">17 communities + Ceuta + Melilla</div></div>
+      <div class="kpi"><div class="label">Years</div><div class="value" id="dqYears">—</div><div class="foot">balanced time range</div></div>
+      <div class="kpi"><div class="label">Missing values</div><div class="value" id="dqMissing">—</div><div class="foot">numeric fields</div></div>
+      <div class="kpi"><div class="label">Duplicates</div><div class="value" id="dqDupes">—</div><div class="foot">region-year keys</div></div>
+    </div>
+    <div class="callout"><strong>Data quality note:</strong> one source inconsistency was normalized before analysis: Asturias 2008 carried the code <code>BAL</code> instead of <code>AST</code>.</div>
+  </section>
+
+  <section class="section" id="income">
+    <div class="section-head">
+      <div><div class="section-num">02 · Cross-sectional relationship</div><h2>Income is the strongest observed correlate</h2></div>
+      <p class="lead">In 2019, richer territories generally had higher life expectancy. The relationship is moderate in Pearson terms and stronger in rank terms, meaning the ordering of regions by income aligns particularly well with the ordering by longevity.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="controls">
+          <div class="control"><label>Year</label><select id="scatterYear"></select></div>
+          <button id="toggleCities">Exclude Ceuta & Melilla</button>
+        </div>
+        <h3>Net income vs life expectancy</h3>
+        <div class="sub">Bubble size = population · regression line recomputes with controls</div>
+        <div class="chart" id="scatterChart"><div class="sticky-note" id="scatterStats">—</div></div>
+      </div>
+      <div class="card">
+        <h3>What the 2019 cross-section says</h3>
+        <div class="sub">Statistical readout</div>
+        <div class="insight-list" id="incomeInsights"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="stability">
+    <div class="section-head">
+      <div><div class="section-num">03 · Stability over time</div><h2>The income relationship persists year after year</h2></div>
+      <p class="lead">A single-year result can be misleading. Here, however, the income–life expectancy correlation is positive in every year from 2008 to 2020, typically around 0.4–0.6. Population stays much weaker throughout.</p>
+    </div>
+    <div class="card">
+      <h3>Correlation with life expectancy by year</h3>
+      <div class="sub">Pearson r · income compared with population</div>
+      <div class="chart medium" id="corrTimeChart"></div>
+      <div class="legend"><span><i style="background:var(--navy)"></i>Net income</span><span><i style="background:var(--violet)"></i>Population</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="panel">
+    <div class="section-head">
+      <div><div class="section-num">04 · Panel decomposition</div><h2>Richer regions live longer. But becoming richer is not the same thing.</h2></div>
+      <p class="lead">This is the key statistical finding. Between-region differences show a clear income gradient. Within the same region over time, the association nearly disappears. A two-way fixed-effects specification — controlling for region and year — leaves an income coefficient statistically indistinguishable from zero.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Between-region vs within-region association</h3>
+        <div class="sub">Pearson correlation after decomposing persistent territorial differences</div>
+        <div class="chart medium" id="betweenWithinChart"></div>
+      </div>
+      <div class="card">
+        <h3>Two-way fixed effects</h3>
+        <div class="sub">Controls for persistent region effects and common year effects</div>
+        <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
+          <div class="kpi"><div class="label">Income effect / €1k</div><div class="value" id="feIncome">—</div><div class="foot" id="feIncomeP">—</div></div>
+          <div class="kpi"><div class="label">Population effect / 1M</div><div class="value" id="fePop">—</div><div class="foot" id="fePopP">—</div></div>
+        </div>
+        <div class="callout"><strong>Interpretation:</strong> the raw income–longevity relationship is primarily cross-sectional. The dataset does not support the claim that a €1,000 increase in regional income mechanically raises life expectancy.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="residuals">
+    <div class="section-head">
+      <div><div class="section-num">05 · Residual diagnostics</div><h2>Income leaves substantial territorial effects unexplained</h2></div>
+      <p class="lead">Residuals show where an income-only model systematically under- or over-predicts life expectancy. Large residuals are evidence that important omitted variables are shaping the outcome.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>2019 residuals from the income-only model</h3>
+        <div class="sub">Actual minus predicted life expectancy</div>
+        <div class="chart" id="residualChart"></div>
+      </div>
+      <div class="card">
+        <h3>Outlier sensitivity</h3>
+        <div class="sub">How much Ceuta and Melilla change the 2019 relationship</div>
+        <div class="insight-list" id="residualInsights"></div>
+        <div class="callout"><strong>Why this matters:</strong> a strong correlation can hide distinct subgroups. Ceuta and Melilla combine relatively substantial income with much lower life expectancy, materially weakening the overall cross-sectional fit.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="shock">
+    <div class="section-head">
+      <div><div class="section-num">06 · Temporal shock</div><h2>2020 breaks the previous trend</h2></div>
+      <p class="lead">Life expectancy rises steadily through 2019 and then drops sharply in 2020. That makes 2020 a poor choice for representing the normal socioeconomic relationship in the panel.</p>
+    </div>
+    <div class="card">
+      <h3>Mean life expectancy over time</h3>
+      <div class="sub">Unweighted territorial mean and population-weighted mean</div>
+      <div class="chart medium" id="trendChart"><div class="sticky-note" id="shockNote">—</div></div>
+      <div class="legend"><span><i style="background:var(--navy)"></i>Unweighted mean</span><span><i style="background:var(--gold)"></i>Population-weighted mean</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="conclusion">
+    <div class="section-head">
+      <div><div class="section-num">07 · Conclusion</div><h2>The pattern is real. The mechanism is not identified.</h2></div>
+      <p class="lead">Net income is the strongest observed correlate of life expectancy in this dataset, while population has weak explanatory power. But the advanced panel analysis shows that the relationship is dominated by persistent differences between territories.</p>
+    </div>
+    <div class="grid3">
+      <div class="stat-card"><div class="label">Net income</div><div class="value">Meaningful</div><div class="foot">Moderate-to-strong cross-sectional association, stable across years.</div></div>
+      <div class="stat-card"><div class="label">Population</div><div class="value">Weak</div><div class="foot">Low correlation with life expectancy and no robust explanatory signal.</div></div>
+      <div class="stat-card"><div class="label">Territory</div><div class="value">Important</div><div class="foot">Large persistent residual structure remains after accounting for income.</div></div>
+    </div>
+    <div class="callout" style="margin-top:12px"><strong>Most defensible statement:</strong> higher-income territories tend to have higher life expectancy, but this dataset does not establish that income growth itself causes longevity growth. The residual structure suggests omitted factors that the current data cannot identify.</div>
+  </section>
+
+  <section class="section" id="method">
+    <div class="section-head">
+      <div><div class="section-num">Methodology</div><h2>What was tested</h2></div>
+      <p class="lead">The analysis deliberately separates descriptive association from causal interpretation.</p>
+    </div>
+    <div class="card">
+      <table class="method-table">
+        <thead><tr><th>Method</th><th>Question answered</th><th>Interpretation</th></tr></thead>
+        <tbody>
+          <tr><td>Pearson correlation</td><td>Is there a linear relationship?</td><td>Strength and direction of linear co-movement.</td></tr>
+          <tr><td>Spearman correlation</td><td>Do higher-income territories generally rank higher in longevity?</td><td>Robust to non-linearity in the exact relationship.</td></tr>
+          <tr><td>Year-by-year correlations</td><td>Is the relationship stable across time?</td><td>Checks that the result is not driven by one year.</td></tr>
+          <tr><td>Between / within decomposition</td><td>Is the pattern cross-sectional or longitudinal?</td><td>Separates persistent territorial differences from change within the same territory.</td></tr>
+          <tr><td>Two-way fixed effects</td><td>Does income variation matter after region and year effects?</td><td>Stricter panel specification; still not a randomized causal design.</td></tr>
+          <tr><td>Residual analysis</td><td>Which territories deviate from the income-only model?</td><td>Highlights omitted structure and influential observations.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer">Source: user-provided dataset only. GDP is not present; net income is analyzed as the available economic attribute. Correlation and regression results are descriptive and do not by themselves establish causation.</div>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const P = {"data":[{"region":"Andalucía","code":"AND","year":2008,"life":79.93,"income":9007,"population":8118575},{"region":"Aragón","code":"ARA","year":2008,"life":81.84,"income":11485,"population":1325426},{"region":"Asturias, Principado de","code":"AST","year":2008,"life":80.7,"income":11880,"population":1071081},{"region":"Balears, Illes","code":"BAL","year":2008,"life":81.19,"income":11229,"population":1042855},{"region":"Canarias","code":"CAN","year":2008,"life":79.8,"income":8902,"population":1991945},{"region":"Cantabria","code":"CNT","year":2008,"life":81.62,"income":11232,"population":577266},{"region":"Castilla - La Mancha","code":"CYM","year":2008,"life":81.77,"income":9064,"population":2031828},{"region":"Castilla y León","code":"CYL","year":2008,"life":82.22,"income":10488,"population":2541717},{"region":"Cataluña","code":"CAT","year":2008,"life":81.63,"income":12436,"population":7311146},{"region":"Ceuta","code":"CEU","year":2008,"life":78.76,"income":8047,"population":75252},{"region":"Comunitat Valenciana","code":"VAL","year":2008,"life":80.85,"income":9864,"population":4928093},{"region":"Extremadura","code":"EXT","year":2008,"life":81.03,"income":8107,"population":1089650},{"region":"Galicia","code":"GAL","year":2008,"life":81.31,"income":9482,"population":2754768},{"region":"Madrid, Comunidad de","code":"MAD","year":2008,"life":82.58,"income":12496,"population":6226195},{"region":"Melilla","code":"MEL","year":2008,"life":78.41,"income":11065,"population":71244},{"region":"Murcia, Región de","code":"MUR","year":2008,"life":80.43,"income":9119,"population":1419567},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2008,"life":82.29,"income":13123,"population":616711},{"region":"País Vasco","code":"EUS","year":2008,"life":81.74,"income":14038,"population":2159427},{"region":"Rioja, La","code":"RIO","year":2008,"life":81.93,"income":10916,"population":316192},{"region":"Andalucía","code":"AND","year":2009,"life":80.3,"income":9406,"population":8212986},{"region":"Aragón","code":"ARA","year":2009,"life":81.96,"income":12411,"population":1342778},{"region":"Asturias, Principado de","code":"AST","year":2009,"life":81.09,"income":12630,"population":1076280},{"region":"Balears, Illes","code":"BAL","year":2009,"life":81.15,"income":11821,"population":1070164},{"region":"Canarias","code":"CAN","year":2009,"life":80.91,"income":8932,"population":2025486},{"region":"Cantabria","code":"CNT","year":2009,"life":81.96,"income":12184,"population":584655},{"region":"Castilla - La Mancha","code":"CYM","year":2009,"life":82.29,"income":9631,"population":2066417},{"region":"Castilla y León","code":"CYL","year":2009,"life":82.67,"income":11147,"population":2549174},{"region":"Cataluña","code":"CAT","year":2009,"life":81.89,"income":12733,"population":7427089},{"region":"Ceuta","code":"CEU","year":2009,"life":78.09,"income":8702,"population":76922},{"region":"Comunitat Valenciana","code":"VAL","year":2009,"life":81.27,"income":10502,"population":4981276},{"region":"Extremadura","code":"EXT","year":2009,"life":81.05,"income":9028,"population":1094691},{"region":"Galicia","code":"GAL","year":2009,"life":81.46,"income":10026,"population":2767474},{"region":"Madrid, Comunidad de","code":"MAD","year":2009,"life":82.93,"income":13564,"population":6327594},{"region":"Melilla","code":"MEL","year":2009,"life":80.56,"income":11048,"population":73361},{"region":"Murcia, Región de","code":"MUR","year":2009,"life":80.9,"income":9150,"population":1441783},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2009,"life":82.9,"income":14175,"population":627276},{"region":"País Vasco","code":"EUS","year":2009,"life":81.98,"income":14838,"population":2174080},{"region":"Rioja, La","code":"RIO","year":2009,"life":82.52,"income":11387,"population":319786},{"region":"Andalucía","code":"AND","year":2010,"life":80.76,"income":9293,"population":8276017},{"region":"Aragón","code":"ARA","year":2010,"life":82.18,"income":11968,"population":1344184},{"region":"Asturias, Principado de","code":"AST","year":2010,"life":81.18,"income":12589,"population":1077103},{"region":"Balears, Illes","code":"BAL","year":2010,"life":81.56,"income":11485,"population":1083683},{"region":"Canarias","code":"CAN","year":2010,"life":81.39,"income":9202,"population":2045168},{"region":"Cantabria","code":"CNT","year":2010,"life":82.06,"income":11083,"population":588518},{"region":"Castilla - La Mancha","code":"CYM","year":2010,"life":82.71,"income":9892,"population":2084470},{"region":"Castilla y León","code":"CYL","year":2010,"life":82.9,"income":10946,"population":2547408},{"region":"Cataluña","code":"CAT","year":2010,"life":82.26,"income":12890,"population":7463471},{"region":"Ceuta","code":"CEU","year":2010,"life":78.52,"income":9616,"population":79294},{"region":"Comunitat Valenciana","code":"VAL","year":2010,"life":81.55,"income":10555,"population":4989631},{"region":"Extremadura","code":"EXT","year":2010,"life":81.21,"income":8897,"population":1099605},{"region":"Galicia","code":"GAL","year":2010,"life":81.93,"income":10504,"population":2772457},{"region":"Madrid, Comunidad de","code":"MAD","year":2010,"life":83.39,"income":13436,"population":6373532},{"region":"Melilla","code":"MEL","year":2010,"life":81.13,"income":11459,"population":76047},{"region":"Murcia, Región de","code":"MUR","year":2010,"life":81.62,"income":8818,"population":1453545},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2010,"life":83.68,"income":14276,"population":633017},{"region":"País Vasco","code":"EUS","year":2010,"life":82.42,"income":14468,"population":2179532},{"region":"Rioja, La","code":"RIO","year":2010,"life":82.95,"income":10756,"population":319939},{"region":"Andalucía","code":"AND","year":2011,"life":80.88,"income":8764,"population":8332087},{"region":"Aragón","code":"ARA","year":2011,"life":82.33,"income":11657,"population":1344396},{"region":"Asturias, Principado de","code":"AST","year":2011,"life":81.3,"income":11779,"population":1075877},{"region":"Balears, Illes","code":"BAL","year":2011,"life":81.93,"income":11126,"population":1091656},{"region":"Canarias","code":"CAN","year":2011,"life":81.29,"income":8610,"population":2064876},{"region":"Cantabria","code":"CNT","year":2011,"life":82.42,"income":10495,"population":590874},{"region":"Castilla - La Mancha","code":"CYM","year":2011,"life":82.77,"income":9105,"population":2099057},{"region":"Castilla y León","code":"CYL","year":2011,"life":83.17,"income":10841,"population":2545286},{"region":"Cataluña","code":"CAT","year":2011,"life":82.57,"income":12209,"population":7493252},{"region":"Ceuta","code":"CEU","year":2011,"life":79.43,"income":10030,"population":81627},{"region":"Comunitat Valenciana","code":"VAL","year":2011,"life":81.76,"income":10236,"population":4999211},{"region":"Extremadura","code":"EXT","year":2011,"life":81.74,"income":8725,"population":1102300},{"region":"Galicia","code":"GAL","year":2011,"life":82.11,"income":10370,"population":2773415},{"region":"Madrid, Comunidad de","code":"MAD","year":2011,"life":83.63,"income":13192,"population":6394239},{"region":"Melilla","code":"MEL","year":2011,"life":79.93,"income":11981,"population":78863},{"region":"Murcia, Región de","code":"MUR","year":2011,"life":81.71,"income":8437,"population":1459076},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2011,"life":83.47,"income":14301,"population":637099},{"region":"País Vasco","code":"EUS","year":2011,"life":82.46,"income":14046,"population":2183134},{"region":"Rioja, La","code":"RIO","year":2011,"life":82.85,"income":10712,"population":320850},{"region":"Andalucía","code":"AND","year":2012,"life":80.91,"income":8845,"population":8377809},{"region":"Aragón","code":"ARA","year":2012,"life":82.66,"income":11904,"population":1343790},{"region":"Asturias, Principado de","code":"AST","year":2012,"life":81.52,"income":11767,"population":1074304},{"region":"Balears, Illes","code":"BAL","year":2012,"life":81.87,"income":11005,"population":1100715},{"region":"Canarias","code":"CAN","year":2012,"life":81.44,"income":8423,"population":2085928},{"region":"Cantabria","code":"CNT","year":2012,"life":82.54,"income":10388,"population":592387},{"region":"Castilla - La Mancha","code":"CYM","year":2012,"life":82.69,"income":8878,"population":2105936},{"region":"Castilla y León","code":"CYL","year":2012,"life":83.16,"income":10855,"population":2537654},{"region":"Cataluña","code":"CAT","year":2012,"life":82.49,"income":12199,"population":7514992},{"region":"Ceuta","code":"CEU","year":2012,"life":80.18,"income":9990,"population":83837},{"region":"Comunitat Valenciana","code":"VAL","year":2012,"life":81.86,"income":9965,"population":5009647},{"region":"Extremadura","code":"EXT","year":2012,"life":81.43,"income":8238,"population":1104343},{"region":"Galicia","code":"GAL","year":2012,"life":82.24,"income":10266,"population":2771916},{"region":"Madrid, Comunidad de","code":"MAD","year":2012,"life":83.64,"income":13155,"population":6425573},{"region":"Melilla","code":"MEL","year":2012,"life":80.3,"income":11761,"population":81786},{"region":"Murcia, Región de","code":"MUR","year":2012,"life":81.72,"income":8474,"population":1461928},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2012,"life":83.42,"income":14041,"population":640023},{"region":"País Vasco","code":"EUS","year":2012,"life":82.75,"income":13857,"population":2184696},{"region":"Rioja, La","code":"RIO","year":2012,"life":82.66,"income":11270,"population":320951},{"region":"Andalucía","code":"AND","year":2013,"life":81.49,"income":8408,"population":8393159},{"region":"Aragón","code":"ARA","year":2013,"life":83.08,"income":12022,"population":1338308},{"region":"Asturias, Principado de","code":"AST","year":2013,"life":82.19,"income":11211,"population":1067802},{"region":"Balears, Illes","code":"BAL","year":2013,"life":82.62,"income":10386,"population":1110115},{"region":"Canarias","code":"CAN","year":2013,"life":82.05,"income":8513,"population":2105232},{"region":"Cantabria","code":"CNT","year":2013,"life":82.97,"income":9843,"population":590037},{"region":"Castilla - La Mancha","code":"CYM","year":2013,"life":83.09,"income":8425,"population":2094391},{"region":"Castilla y León","code":"CYL","year":2013,"life":83.48,"income":10760,"population":2518528},{"region":"Cataluña","code":"CAT","year":2013,"life":82.97,"income":12111,"population":7480921},{"region":"Ceuta","code":"CEU","year":2013,"life":79.38,"income":9336,"population":84534},{"region":"Comunitat Valenciana","code":"VAL","year":2013,"life":82.37,"income":9375,"population":4987017},{"region":"Extremadura","code":"EXT","year":2013,"life":81.85,"income":8224,"population":1100968},{"region":"Galicia","code":"GAL","year":2013,"life":82.6,"income":10106,"population":2761970},{"region":"Madrid, Comunidad de","code":"MAD","year":2013,"life":84.14,"income":12823,"population":6414709},{"region":"Melilla","code":"MEL","year":2013,"life":80.36,"income":11313,"population":83619},{"region":"Murcia, Región de","code":"MUR","year":2013,"life":82.28,"income":8253,"population":1461987},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2013,"life":83.5,"income":13608,"population":638949},{"region":"País Vasco","code":"EUS","year":2013,"life":83.13,"income":14312,"population":2177006},{"region":"Rioja, La","code":"RIO","year":2013,"life":83.61,"income":10686,"population":318639},{"region":"Andalucía","code":"AND","year":2014,"life":81.72,"income":8079,"population":8388875},{"region":"Aragón","code":"ARA","year":2014,"life":82.86,"income":12037,"population":1331301},{"region":"Asturias, Principado de","code":"AST","year":2014,"life":82.11,"income":11251,"population":1058975},{"region":"Balears, Illes","code":"BAL","year":2014,"life":82.7,"income":10660,"population":1115841},{"region":"Canarias","code":"CAN","year":2014,"life":81.98,"income":8302,"population":2114845},{"region":"Cantabria","code":"CNT","year":2014,"life":82.79,"income":9824,"population":587682},{"region":"Castilla - La Mancha","code":"CYM","year":2014,"life":83.28,"income":8545,"population":2075197},{"region":"Castilla y León","code":"CYL","year":2014,"life":83.61,"income":10406,"population":2495689},{"region":"Cataluña","code":"CAT","year":2014,"life":83.17,"income":12205,"population":7416237},{"region":"Ceuta","code":"CEU","year":2014,"life":79.88,"income":8712,"population":84674},{"region":"Comunitat Valenciana","code":"VAL","year":2014,"life":82.41,"income":9144,"population":4956427},{"region":"Extremadura","code":"EXT","year":2014,"life":82.34,"income":7729,"population":1096421},{"region":"Galicia","code":"GAL","year":2014,"life":82.92,"income":10235,"population":2747226},{"region":"Madrid, Comunidad de","code":"MAD","year":2014,"life":84.22,"income":12597,"population":6378297},{"region":"Melilla","code":"MEL","year":2014,"life":80.06,"income":11619,"population":83870},{"region":"Murcia, Región de","code":"MUR","year":2014,"life":82.47,"income":7767,"population":1461803},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2014,"life":83.46,"income":13221,"population":636450},{"region":"País Vasco","code":"EUS","year":2014,"life":83.35,"income":14281,"population":2167166},{"region":"Rioja, La","code":"RIO","year":2014,"life":83.78,"income":11120,"population":315223},{"region":"Andalucía","code":"AND","year":2015,"life":81.37,"income":7942,"population":8399618},{"region":"Aragón","code":"ARA","year":2015,"life":82.75,"income":12427,"population":1326403},{"region":"Asturias, Principado de","code":"AST","year":2015,"life":82.2,"income":11427,"population":1049875},{"region":"Balears, Illes","code":"BAL","year":2015,"life":82.42,"income":10828,"population":1124972},{"region":"Canarias","code":"CAN","year":2015,"life":81.86,"income":8640,"population":2126144},{"region":"Cantabria","code":"CNT","year":2015,"life":82.71,"income":10494,"population":585359},{"region":"Castilla - La Mancha","code":"CYM","year":2015,"life":82.84,"income":8498,"population":2062767},{"region":"Castilla y León","code":"CYL","year":2015,"life":83.58,"income":10570,"population":2478079},{"region":"Cataluña","code":"CAT","year":2015,"life":83.09,"income":12283,"population":7396991},{"region":"Ceuta","code":"CEU","year":2015,"life":80.27,"income":8512,"population":84692},{"region":"Comunitat Valenciana","code":"VAL","year":2015,"life":82.23,"income":9098,"population":4939674},{"region":"Extremadura","code":"EXT","year":2015,"life":82.02,"income":8469,"population":1091623},{"region":"Galicia","code":"GAL","year":2015,"life":82.62,"income":10212,"population":2734656},{"region":"Madrid, Comunidad de","code":"MAD","year":2015,"life":84.0,"income":12534,"population":6385298},{"region":"Melilla","code":"MEL","year":2015,"life":79.93,"income":10027,"population":84570},{"region":"Murcia, Región de","code":"MUR","year":2015,"life":82.22,"income":7924,"population":1463773},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2015,"life":83.76,"income":13300,"population":636402},{"region":"País Vasco","code":"EUS","year":2015,"life":83.09,"income":13836,"population":2165100},{"region":"Rioja, La","code":"RIO","year":2015,"life":83.36,"income":11132,"population":313569},{"region":"Andalucía","code":"AND","year":2016,"life":81.85,"income":8398,"population":8403774},{"region":"Aragón","code":"ARA","year":2016,"life":83.35,"income":11649,"population":1318571},{"region":"Asturias, Principado de","code":"AST","year":2016,"life":82.37,"income":12060,"population":1040925},{"region":"Balears, Illes","code":"BAL","year":2016,"life":83.03,"income":12222,"population":1135527},{"region":"Canarias","code":"CAN","year":2016,"life":82.19,"income":8702,"population":2135209},{"region":"Cantabria","code":"CNT","year":2016,"life":83.16,"income":10670,"population":582504},{"region":"Castilla - La Mancha","code":"CYM","year":2016,"life":83.25,"income":8731,"population":2048900},{"region":"Castilla y León","code":"CYL","year":2016,"life":83.82,"income":10815,"population":2454454},{"region":"Cataluña","code":"CAT","year":2016,"life":83.43,"income":12660,"population":7408290},{"region":"Ceuta","code":"CEU","year":2016,"life":80.73,"income":9435,"population":84652},{"region":"Comunitat Valenciana","code":"VAL","year":2016,"life":82.59,"income":9265,"population":4932347},{"region":"Extremadura","code":"EXT","year":2016,"life":82.29,"income":8674,"population":1084969},{"region":"Galicia","code":"GAL","year":2016,"life":82.65,"income":10439,"population":2720102},{"region":"Madrid, Comunidad de","code":"MAD","year":2016,"life":84.54,"income":12647,"population":6424275},{"region":"Melilla","code":"MEL","year":2016,"life":80.49,"income":10883,"population":84764},{"region":"Murcia, Región de","code":"MUR","year":2016,"life":82.52,"income":8273,"population":1466474},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2016,"life":83.83,"income":13408,"population":637486},{"region":"País Vasco","code":"EUS","year":2016,"life":83.43,"income":14345,"population":2164066},{"region":"Rioja, La","code":"RIO","year":2016,"life":83.79,"income":11589,"population":312810},{"region":"Andalucía","code":"AND","year":2017,"life":81.83,"income":9116,"population":8408825},{"region":"Aragón","code":"ARA","year":2017,"life":83.23,"income":12110,"population":1316040},{"region":"Asturias, Principado de","code":"AST","year":2017,"life":82.58,"income":12244,"population":1034277},{"region":"Balears, Illes","code":"BAL","year":2017,"life":82.9,"income":12665,"population":1150935},{"region":"Canarias","code":"CAN","year":2017,"life":82.39,"income":8863,"population":2154924},{"region":"Cantabria","code":"CNT","year":2017,"life":83.33,"income":11293,"population":581476},{"region":"Castilla - La Mancha","code":"CYM","year":2017,"life":83.01,"income":9045,"population":2040939},{"region":"Castilla y León","code":"CYL","year":2017,"life":83.82,"income":11239,"population":2435867},{"region":"Cataluña","code":"CAT","year":2017,"life":83.33,"income":12712,"population":7441140},{"region":"Ceuta","code":"CEU","year":2017,"life":79.31,"income":9676,"population":85033},{"region":"Comunitat Valenciana","code":"VAL","year":2017,"life":82.5,"income":9801,"population":4935084},{"region":"Extremadura","code":"EXT","year":2017,"life":82.24,"income":8250,"population":1077506},{"region":"Galicia","code":"GAL","year":2017,"life":83.07,"income":10753,"population":2710129},{"region":"Madrid, Comunidad de","code":"MAD","year":2017,"life":84.53,"income":13099,"population":6476705},{"region":"Melilla","code":"MEL","year":2017,"life":80.28,"income":10161,"population":84943},{"region":"Murcia, Región de","code":"MUR","year":2017,"life":82.41,"income":8702,"population":1472977},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2017,"life":83.82,"income":13583,"population":640337},{"region":"País Vasco","code":"EUS","year":2017,"life":83.54,"income":14397,"population":2167283},{"region":"Rioja, La","code":"RIO","year":2017,"life":83.6,"income":12131,"population":312618},{"region":"Andalucía","code":"AND","year":2018,"life":81.76,"income":9258,"population":8410094},{"region":"Aragón","code":"ARA","year":2018,"life":83.45,"income":11990,"population":1313135},{"region":"Asturias, Principado de","code":"AST","year":2018,"life":82.63,"income":12085,"population":1027624},{"region":"Balears, Illes","code":"BAL","year":2018,"life":83.23,"income":13240,"population":1166923},{"region":"Canarias","code":"CAN","year":2018,"life":82.1,"income":8964,"population":2177048},{"region":"Cantabria","code":"CNT","year":2018,"life":83.35,"income":11239,"population":581294},{"region":"Castilla - La Mancha","code":"CYM","year":2018,"life":83.42,"income":9533,"population":2032595},{"region":"Castilla y León","code":"CYL","year":2018,"life":83.92,"income":11949,"population":2418556},{"region":"Cataluña","code":"CAT","year":2018,"life":83.41,"income":13338,"population":7488717},{"region":"Ceuta","code":"CEU","year":2018,"life":80.51,"income":9784,"population":85209},{"region":"Comunitat Valenciana","code":"VAL","year":2018,"life":82.58,"income":10232,"population":4946233},{"region":"Extremadura","code":"EXT","year":2018,"life":82.5,"income":8503,"population":1070453},{"region":"Galicia","code":"GAL","year":2018,"life":83.09,"income":11239,"population":2703149},{"region":"Madrid, Comunidad de","code":"MAD","year":2018,"life":84.78,"income":13279,"population":6549519},{"region":"Melilla","code":"MEL","year":2018,"life":80.22,"income":12507,"population":84708},{"region":"Murcia, Región de","code":"MUR","year":2018,"life":82.65,"income":9111,"population":1475569},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2018,"life":84.16,"income":13585,"population":643866},{"region":"País Vasco","code":"EUS","year":2018,"life":83.65,"income":14722,"population":2170868},{"region":"Rioja, La","code":"RIO","year":2018,"life":83.61,"income":12029,"population":312884},{"region":"Andalucía","code":"AND","year":2019,"life":82.22,"income":9160,"population":8427404},{"region":"Aragón","code":"ARA","year":2019,"life":83.9,"income":12300,"population":1320586},{"region":"Asturias, Principado de","code":"AST","year":2019,"life":82.83,"income":12523,"population":1022205},{"region":"Balears, Illes","code":"BAL","year":2019,"life":83.71,"income":12410,"population":1188220},{"region":"Canarias","code":"CAN","year":2019,"life":82.79,"income":9487,"population":2206901},{"region":"Cantabria","code":"CNT","year":2019,"life":83.6,"income":12205,"population":581641},{"region":"Castilla - La Mancha","code":"CYM","year":2019,"life":83.57,"income":9715,"population":2034877},{"region":"Castilla y León","code":"CYL","year":2019,"life":84.2,"income":12003,"population":2407733},{"region":"Cataluña","code":"CAT","year":2019,"life":83.83,"income":13527,"population":7566430},{"region":"Ceuta","code":"CEU","year":2019,"life":80.55,"income":10164,"population":84829},{"region":"Comunitat Valenciana","code":"VAL","year":2019,"life":83.0,"income":10611,"population":4974969},{"region":"Extremadura","code":"EXT","year":2019,"life":82.79,"income":8796,"population":1065424},{"region":"Galicia","code":"GAL","year":2019,"life":83.51,"income":11218,"population":2700441},{"region":"Madrid, Comunidad de","code":"MAD","year":2019,"life":84.99,"income":14199,"population":6641648},{"region":"Melilla","code":"MEL","year":2019,"life":80.71,"income":11733,"population":84689},{"region":"Murcia, Región de","code":"MUR","year":2019,"life":82.63,"income":8956,"population":1487663},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2019,"life":84.57,"income":13937,"population":649946},{"region":"País Vasco","code":"EUS","year":2019,"life":83.97,"income":15300,"population":2177880},{"region":"Rioja, La","code":"RIO","year":2019,"life":83.81,"income":12697,"population":313571},{"region":"Andalucía","code":"AND","year":2020,"life":81.54,"income":9990,"population":8478084},{"region":"Aragón","code":"ARA","year":2020,"life":82.39,"income":13097,"population":1330333},{"region":"Asturias, Principado de","code":"AST","year":2020,"life":82.09,"income":12786,"population":1018899},{"region":"Balears, Illes","code":"BAL","year":2020,"life":83.46,"income":12658,"population":1210725},{"region":"Canarias","code":"CAN","year":2020,"life":82.67,"income":9935,"population":2236992},{"region":"Cantabria","code":"CNT","year":2020,"life":83.02,"income":12748,"population":582388},{"region":"Castilla - La Mancha","code":"CYM","year":2020,"life":81.22,"income":10485,"population":2045554},{"region":"Castilla y León","code":"CYL","year":2020,"life":82.53,"income":12697,"population":2401307},{"region":"Cataluña","code":"CAT","year":2020,"life":82.26,"income":14170,"population":7652348},{"region":"Ceuta","code":"CEU","year":2020,"life":79.28,"income":9853,"population":84085},{"region":"Comunitat Valenciana","code":"VAL","year":2020,"life":82.36,"income":11332,"population":5029341},{"region":"Extremadura","code":"EXT","year":2020,"life":81.78,"income":9147,"population":1061979},{"region":"Galicia","code":"GAL","year":2020,"life":83.33,"income":11469,"population":2702592},{"region":"Madrid, Comunidad de","code":"MAD","year":2020,"life":82.33,"income":14580,"population":6747068},{"region":"Melilla","code":"MEL","year":2020,"life":78.82,"income":11427,"population":84473},{"region":"Murcia, Región de","code":"MUR","year":2020,"life":82.27,"income":9850,"population":1504869},{"region":"Navarra, Comunidad Foral de","code":"NAV","year":2020,"life":83.36,"income":15094,"population":656509},{"region":"País Vasco","code":"EUS","year":2020,"life":83.17,"income":15813,"population":2189138},{"region":"Rioja, La","code":"RIO","year":2020,"life":82.47,"income":13504,"population":315931}],"annual":[{"year":2008,"income_r":0.519745,"population_r":0.168995},{"year":2009,"income_r":0.619789,"population_r":0.126742},{"year":2010,"income_r":0.536138,"population_r":0.125264},{"year":2011,"income_r":0.404489,"population_r":0.186059},{"year":2012,"income_r":0.510866,"population_r":0.151171},{"year":2013,"income_r":0.435987,"population_r":0.203567},{"year":2014,"income_r":0.392726,"population_r":0.240002},{"year":2015,"income_r":0.601229,"population_r":0.196773},{"year":2016,"income_r":0.520459,"population_r":0.215955},{"year":2017,"income_r":0.567469,"population_r":0.242222},{"year":2018,"income_r":0.470099,"population_r":0.191676},{"year":2019,"income_r":0.574215,"population_r":0.228506},{"year":2020,"income_r":0.467193,"population_r":0.126973}],"trend":[{"year":2008,"simple":81.054211,"weighted":81.242013},{"year":2009,"simple":81.467368,"weighted":81.605598},{"year":2010,"simple":81.863158,"weighted":82.001291},{"year":2011,"simple":81.986842,"weighted":82.184033},{"year":2012,"simple":82.077895,"weighted":82.219099},{"year":2013,"simple":82.482105,"weighted":82.707229},{"year":2014,"simple":82.584737,"weighted":82.845367},{"year":2015,"simple":82.437895,"weighted":82.640377},{"year":2016,"simple":82.805789,"weighted":83.021453},{"year":2017,"simple":82.722105,"weighted":83.011765},{"year":2018,"simple":82.895789,"weighted":83.109676},{"year":2019,"simple":83.22,"weighted":83.47521},{"year":2020,"simple":82.123684,"weighted":82.277766}],"resid2019":[{"region":"Andalucía","code":"AND","life":82.22,"income":9160,"population":8427404,"pred":82.368297,"resid":-0.148297},{"region":"Aragón","code":"ARA","life":83.9,"income":12300,"population":1320586,"pred":83.451698,"resid":0.448302},{"region":"Asturias, Principado de","code":"AST","life":82.83,"income":12523,"population":1022205,"pred":83.528641,"resid":-0.698641},{"region":"Balears, Illes","code":"BAL","life":83.71,"income":12410,"population":1188220,"pred":83.489652,"resid":0.220348},{"region":"Canarias","code":"CAN","life":82.79,"income":9487,"population":2206901,"pred":82.481122,"resid":0.308878},{"region":"Cantabria","code":"CNT","life":83.6,"income":12205,"population":581641,"pred":83.41892,"resid":0.18108},{"region":"Castilla - La Mancha","code":"CYM","life":83.57,"income":9715,"population":2034877,"pred":82.55979,"resid":1.01021},{"region":"Castilla y León","code":"CYL","life":84.2,"income":12003,"population":2407733,"pred":83.349224,"resid":0.850776},{"region":"Cataluña","code":"CAT","life":83.83,"income":13527,"population":7566430,"pred":83.875053,"resid":-0.045053},{"region":"Ceuta","code":"CEU","life":80.55,"income":10164,"population":84829,"pred":82.714709,"resid":-2.164709},{"region":"Comunitat Valenciana","code":"VAL","life":83.0,"income":10611,"population":4974969,"pred":82.868939,"resid":0.131061},{"region":"Extremadura","code":"EXT","life":82.79,"income":8796,"population":1065424,"pred":82.242705,"resid":0.547295},{"region":"Galicia","code":"GAL","life":83.51,"income":11218,"population":2700441,"pred":83.078373,"resid":0.431627},{"region":"Madrid, Comunidad de","code":"MAD","life":84.99,"income":14199,"population":6641648,"pred":84.106915,"resid":0.883085},{"region":"Melilla","code":"MEL","life":80.71,"income":11733,"population":84689,"pred":83.256065,"resid":-2.546065},{"region":"Murcia, Región de","code":"MUR","life":82.63,"income":8956,"population":1487663,"pred":82.29791,"resid":0.33209},{"region":"Navarra, Comunidad Foral de","code":"NAV","life":84.57,"income":13937,"population":649946,"pred":84.016516,"resid":0.553484},{"region":"País Vasco","code":"EUS","life":83.97,"income":15300,"population":2177880,"pred":84.486795,"resid":-0.516795},{"region":"Rioja, La","code":"RIO","life":83.81,"income":12697,"population":313571,"pred":83.588676,"resid":0.221324}],"stats":{"pooled_income_r":0.44875375789440103,"pooled_income_p":1.2158143317543932e-13,"pooled_population_r":0.16518047291181454,"pooled_population_p":0.009302405575867801,"r2019":0.5742148968688641,"p2019":0.010136677957204198,"rho2019":0.7766565030250773,"rho2019_p":9.204230319617618e-05,"rpop2019":0.22850557210837674,"rpop2019_p":0.3467332247330613,"r2019_no_cities":0.7941131301430953,"p2019_no_cities":0.00014089674689783804,"between_income_r":0.5410321854603329,"within_income_r":0.09195242711609859,"within_income_p":0.1496215388418205,"between_population_r":0.1923168482770908,"within_population_r":0.2137684607826833,"within_population_p":0.0007202081022610886,"fe_income_per_1k":0.007739350511252859,"fe_income_se":0.05338247933596512,"fe_income_p":0.8848464705597315,"fe_population_per_1m":0.39190455368269855,"fe_population_se":0.4401617218995897,"fe_population_p":0.3741434517314969,"shock_2019_2020":-1.096315789473664},"dq":{"rows":247,"regions":19,"years":"2008–2020","missing":0,"duplicates":0}};
+const S = P.stats, DATA=P.data;
+const $=id=>document.getElementById(id);
+const fmt0=new Intl.NumberFormat("en-GB",{maximumFractionDigits:0});
+const fmt2=new Intl.NumberFormat("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const euro=new Intl.NumberFormat("en-GB",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+function svg(tag,a={}){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));return e}
+function tip(e,html){const t=$("tooltip");t.innerHTML=html;t.style.opacity=1;t.style.left=e.clientX+"px";t.style.top=e.clientY+"px"}
+function hideTip(){$("tooltip").style.opacity=0}
+function corr(rows,xk,yk){
+  const mx=rows.reduce((s,d)=>s+d[xk],0)/rows.length,my=rows.reduce((s,d)=>s+d[yk],0)/rows.length;
+  let n=0,dx=0,dy=0;rows.forEach(d=>{const a=d[xk]-mx,b=d[yk]-my;n+=a*b;dx+=a*a;dy+=b*b});return n/Math.sqrt(dx*dy)
+}
+function reg(rows,xk,yk){
+  const mx=rows.reduce((s,d)=>s+d[xk],0)/rows.length,my=rows.reduce((s,d)=>s+d[yk],0)/rows.length;
+  let cov=0,vx=0;rows.forEach(d=>{cov+=(d[xk]-mx)*(d[yk]-my);vx+=(d[xk]-mx)*(d[xk]-mx)});
+  const b=cov/vx;return {a:my-b*mx,b}
+}
+function scale(v,a,b,A,B){return A+(v-a)/(b-a||1)*(B-A)}
+function linePath(arr,xfn,yfn){return arr.map((d,i)=>(i?"L":"M")+xfn(d)+" "+yfn(d)).join(" ")}
+function initText(){
+  $("heroPooled").textContent=(S.pooled_income_r>=0?"+":"")+fmt2.format(S.pooled_income_r);
+  $("hero2019").textContent=(S.r2019>=0?"+":"")+fmt2.format(S.r2019);
+  $("heroFE").textContent=(S.fe_income_per_1k>=0?"+":"")+S.fe_income_per_1k.toFixed(3);
+  $("dqRows").textContent=P.dq.rows;$("dqRegions").textContent=P.dq.regions;$("dqYears").textContent=P.dq.years;
+  $("dqMissing").textContent=P.dq.missing;$("dqDupes").textContent=P.dq.duplicates;
+  $("feIncome").textContent=(S.fe_income_per_1k>=0?"+":"")+S.fe_income_per_1k.toFixed(3)+" yrs";
+  $("feIncomeP").textContent="p = "+S.fe_income_p.toFixed(3);
+  $("fePop").textContent=(S.fe_population_per_1m>=0?"+":"")+S.fe_population_per_1m.toFixed(3)+" yrs";
+  $("fePopP").textContent="p = "+S.fe_population_p.toFixed(3);
+  $("shockNote").textContent="2019 → 2020: "+S.shock_2019_2020.toFixed(2)+" years";
+  $("incomeInsights").innerHTML=`
+    <div class="insight"><b>Pearson · 2019</b><span>r = ${S.r2019.toFixed(3)} · p = ${S.p2019.toFixed(3)} — moderate positive linear association.</span></div>
+    <div class="insight"><b>Spearman · 2019</b><span>ρ = ${S.rho2019.toFixed(3)} · p &lt; 0.001 — the regional ranking is even more strongly aligned.</span></div>
+    <div class="insight"><b>Population · 2019</b><span>r = ${S.rpop2019.toFixed(3)} — much weaker than net income.</span></div>
+    <div class="insight"><b>All years pooled</b><span>Income r = ${S.pooled_income_r.toFixed(3)} vs population r = ${S.pooled_population_r.toFixed(3)}.</span></div>`;
+  const resid=[...P.resid2019].sort((a,b)=>Math.abs(b.resid)-Math.abs(a.resid));
+  $("residualInsights").innerHTML=`
+    <div class="insight"><b>With all 19 territories</b><span>2019 income correlation: r = ${S.r2019.toFixed(3)}.</span></div>
+    <div class="insight"><b>Excluding Ceuta & Melilla</b><span>Correlation rises to r = ${S.r2019_no_cities.toFixed(3)}.</span></div>
+    <div class="insight"><b>Largest negative residual</b><span>${resid.filter(d=>d.resid<0).sort((a,b)=>a.resid-b.resid)[0].region}: ${resid.filter(d=>d.resid<0).sort((a,b)=>a.resid-b.resid)[0].resid.toFixed(2)} years.</span></div>
+    <div class="insight"><b>Largest positive residual</b><span>${resid.filter(d=>d.resid>0).sort((a,b)=>b.resid-a.resid)[0].region}: +${resid.filter(d=>d.resid>0).sort((a,b)=>b.resid-a.resid)[0].resid.toFixed(2)} years.</span></div>`;
+}
+let excludeCities=false;
+function renderScatter(){
+  const year=+$("scatterYear").value;
+  let rows=DATA.filter(d=>d.year===year);
+  if(excludeCities) rows=rows.filter(d=>!["CEU","MEL"].includes(d.code));
+  const host=$("scatterChart");host.querySelectorAll("svg").forEach(s=>s.remove());
+  const w=900,h=390,p={l:58,r:24,t:18,b:38},iw=w-p.l-p.r,ih=h-p.t-p.b;
+  const xs=rows.map(d=>d.income),ys=rows.map(d=>d.life),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const xp=(xmax-xmin)*.08,yp=(ymax-ymin)*.12;
+  const X=v=>scale(v,xmin-xp,xmax+xp,p.l,p.l+iw),Y=v=>scale(v,ymin-yp,ymax+yp,p.t+ih,p.t);
+  const el=svg("svg",{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:"none"});
+  for(let i=0;i<=4;i++){const yy=p.t+ih*i/4;el.appendChild(svg("line",{x1:p.l,y1:yy,x2:w-p.r,y2:yy,class:"gridline"}));const t=svg("text",{x:p.l-8,y:yy+3,class:"tick","text-anchor":"end"});t.textContent=((ymax+yp)-(ymax-ymin+2*yp)*i/4).toFixed(1);el.appendChild(t)}
+  for(let i=0;i<=5;i++){const xx=p.l+iw*i/5;const val=(xmin-xp)+(xmax-xmin+2*xp)*i/5;const t=svg("text",{x:xx,y:h-12,class:"tick","text-anchor":i===0?"start":i===5?"end":"middle"});t.textContent=Math.round(val/1000)+"k";el.appendChild(t)}
+  const R=reg(rows,"income","life"),xx1=xmin-xp,xx2=xmax+xp;el.appendChild(svg("line",{x1:X(xx1),y1:Y(R.a+R.b*xx1),x2:X(xx2),y2:Y(R.a+R.b*xx2),class:"reg"}));
+  const minP=Math.sqrt(Math.min(...rows.map(d=>d.population))),maxP=Math.sqrt(Math.max(...rows.map(d=>d.population)));
+  rows.forEach(d=>{
+    const rr=6+(Math.sqrt(d.population)-minP)/(maxP-minP||1)*11;
+    const c=svg("circle",{cx:X(d.income),cy:Y(d.life),r:rr,class:"dot"});
+    c.addEventListener("mousemove",e=>tip(e,`<b>${d.region}</b><br>Life expectancy: ${d.life.toFixed(2)} years<br>Net income: ${euro.format(d.income)}<br>Population: ${fmt0.format(d.population)}`));
+    c.addEventListener("mouseleave",hideTip);el.appendChild(c)
+  });
+  ["MAD","NAV","CEU","MEL"].forEach(code=>{const d=rows.find(x=>x.code===code);if(d){const t=svg("text",{x:X(d.income)+8,y:Y(d.life)-8,class:"labeltext"});t.textContent=d.region.split(",")[0];el.appendChild(t)}});
+  host.appendChild(el);
+  $("scatterStats").textContent=`r = ${corr(rows,"income","life").toFixed(3)} · ${rows.length} territories`;
+}
+function renderCorrTime(){
+  const host=$("corrTimeChart");host.innerHTML="";const a=P.annual;
+  const w=1000,h=330,p={l:52,r:20,t:14,b:34},iw=w-p.l-p.r,ih=h-p.t-p.b;
+  const ymin=0,ymax=.7,X=y=>scale(y,a[0].year,a[a.length-1].year,p.l,p.l+iw),Y=v=>scale(v,ymin,ymax,p.t+ih,p.t);
+  const s=svg("svg",{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:"none"});
+  for(let i=0;i<=7;i++){const v=i/10,yy=Y(v);s.appendChild(svg("line",{x1:p.l,y1:yy,x2:w-p.r,y2:yy,class:"gridline"}));const t=svg("text",{x:p.l-8,y:yy+3,class:"tick","text-anchor":"end"});t.textContent=v.toFixed(1);s.appendChild(t)}
+  const pi=linePath(a,d=>X(d.year),d=>Y(d.income_r)),pp=linePath(a,d=>X(d.year),d=>Y(d.population_r));
+  s.appendChild(svg("path",{d:pi,class:"line-income"}));s.appendChild(svg("path",{d:pp,class:"line-pop"}));
+  a.forEach(d=>{s.appendChild(svg("circle",{cx:X(d.year),cy:Y(d.income_r),r:3.5,fill:"var(--navy)"}));s.appendChild(svg("circle",{cx:X(d.year),cy:Y(d.population_r),r:3.3,fill:"var(--violet)"}));const t=svg("text",{x:X(d.year),y:h-10,class:"tick","text-anchor":"middle"});t.textContent=d.year;s.appendChild(t)});
+  host.appendChild(s)
+}
+function renderBetweenWithin(){
+  const host=$("betweenWithinChart");host.innerHTML="";
+  const vals=[
+    {k:"Income · between",v:S.between_income_r,c:"bar"},
+    {k:"Income · within",v:S.within_income_r,c:"bar gold"},
+    {k:"Population · between",v:S.between_population_r,c:"bar alt"},
+    {k:"Population · within",v:S.within_population_r,c:"bar alt"}
+  ];
+  const w=720,h=330,p={l:45,r:15,t:18,b:55},iw=w-p.l-p.r,ih=h-p.t-p.b,Y=v=>scale(v,-.15,.7,p.t+ih,p.t);
+  const s=svg("svg",{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:"none"});
+  s.appendChild(svg("line",{x1:p.l,y1:Y(0),x2:w-p.r,y2:Y(0),class:"axis"}));
+  vals.forEach((d,i)=>{const bw=iw/vals.length*.58,cx=p.l+iw*(i+.5)/vals.length,y0=Y(0),yv=Y(d.v);s.appendChild(svg("rect",{x:cx-bw/2,y:Math.min(y0,yv),width:bw,height:Math.abs(y0-yv),rx:4,class:d.c}));const tv=svg("text",{x:cx,y:yv-8,class:"labeltext","text-anchor":"middle"});tv.textContent=d.v.toFixed(2);s.appendChild(tv);const tl=svg("text",{x:cx,y:h-24,class:"tick","text-anchor":"middle"});tl.textContent=d.k;s.appendChild(tl)});
+  host.appendChild(s)
+}
+function renderResiduals(){
+  const host=$("residualChart");host.innerHTML="";const a=[...P.resid2019].sort((x,y)=>x.resid-y.resid);
+  const w=900,h=390,p={l:168,r:28,t:8,b:28},iw=w-p.l-p.r,ih=h-p.t-p.b,min=Math.min(...a.map(d=>d.resid))-.15,max=Math.max(...a.map(d=>d.resid))+.15,X=v=>scale(v,min,max,p.l,p.l+iw);
+  const s=svg("svg",{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:"none"});s.appendChild(svg("line",{x1:X(0),y1:p.t,x2:X(0),y2:p.t+ih,class:"axis"}));
+  a.forEach((d,i)=>{const band=ih/a.length,y=p.t+i*band+band*.15,bh=band*.68,x0=X(0),xv=X(d.resid);s.appendChild(svg("rect",{x:Math.min(x0,xv),y,width:Math.abs(xv-x0),height:bh,rx:2,class:d.resid<0?"bar alt":"bar"}));const t=svg("text",{x:p.l-8,y:y+bh*.72,class:"tick","text-anchor":"end"});t.textContent=d.region.length>22?d.region.slice(0,21)+"…":d.region;s.appendChild(t)});
+  host.appendChild(s)
+}
+function renderTrend(){
+  const host=$("trendChart");host.querySelectorAll("svg").forEach(s=>s.remove());const a=P.trend;
+  const vals=a.flatMap(d=>[d.simple,d.weighted]),min=Math.min(...vals)-.25,max=Math.max(...vals)+.2,w=1000,h=330,p={l:54,r:20,t:16,b:34},iw=w-p.l-p.r,ih=h-p.t-p.b,X=y=>scale(y,a[0].year,a[a.length-1].year,p.l,p.l+iw),Y=v=>scale(v,min,max,p.t+ih,p.t);
+  const s=svg("svg",{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:"none"});
+  for(let i=0;i<=4;i++){const yy=p.t+ih*i/4;s.appendChild(svg("line",{x1:p.l,y1:yy,x2:w-p.r,y2:yy,class:"gridline"}));const t=svg("text",{x:p.l-8,y:yy+3,class:"tick","text-anchor":"end"});t.textContent=(max-(max-min)*i/4).toFixed(1);s.appendChild(t)}
+  s.appendChild(svg("path",{d:linePath(a,d=>X(d.year),d=>Y(d.simple)),class:"line-simple"}));s.appendChild(svg("path",{d:linePath(a,d=>X(d.year),d=>Y(d.weighted)),class:"line-weighted"}));
+  a.forEach(d=>{s.appendChild(svg("circle",{cx:X(d.year),cy:Y(d.simple),r:3.4,fill:"var(--navy)"}));s.appendChild(svg("circle",{cx:X(d.year),cy:Y(d.weighted),r:3.2,fill:"var(--gold)"}));const t=svg("text",{x:X(d.year),y:h-10,class:"tick","text-anchor":"middle"});t.textContent=d.year;s.appendChild(t)});
+  host.appendChild(s)
+}
+function initControls(){
+  const years=[...new Set(DATA.map(d=>d.year))].sort((a,b)=>b-a);$("scatterYear").innerHTML=years.map(y=>`<option value="${y}" ${y===2019?"selected":""}>${y}</option>`).join("");
+  $("scatterYear").addEventListener("change",renderScatter);
+  $("toggleCities").addEventListener("click",e=>{excludeCities=!excludeCities;e.currentTarget.classList.toggle("active",excludeCities);e.currentTarget.textContent=excludeCities?"Include Ceuta & Melilla":"Exclude Ceuta & Melilla";renderScatter()})
+}
+initText();initControls();renderScatter();renderCorrTime();renderBetweenWithin();renderResiduals();renderTrend();
+window.addEventListener("resize",()=>{clearTimeout(window.__r);window.__r=setTimeout(()=>{renderScatter();renderCorrTime();renderBetweenWithin();renderResiduals();renderTrend()},120)});
+</script>
+</body>
+</html>
